@@ -1,7 +1,7 @@
 \section{Methodology}
 
-This study examines bus bunching on the Champaign-Urbana Mass Transit District (MTD) network and compares methods for controlling it.
-The proposed approach uses MTD's public APIs to gather real-world GPS location data, which is then used to calibrate a simulation for headway distribution based on Bellei and Gkoumas~\cite{bellei2010}.
+This study examines bus bunching on the weekday daytime 13 Silver route of the Champaign-Urbana Mass Transit District (MTD) and compares methods for controlling it.
+Recorded vehicle-position data from MTD's public APIs and GTFS schedule calibrate a one-direction simulation for headway distribution based on Bellei and Gkoumas~\cite{bellei2010}, with Illini Union as the main evaluation stop.
 The simulation provides a common setting for testing and evaluating different control methods;
 in particular, this study examines the efficacy of schedule-, headway-, prediction-, and learning-based methods~\cite{berrebi2018holding}\cite{rodriguez2023}.
 
@@ -21,25 +21,46 @@ The coefficients $a_0$, $a_1$, and $a_2$ represent fixed time at the stop (overh
 
 The number of passengers arriving between the preceding bus's departure and the current bus's arrival are drawn from a Poisson distribution with mean equal to the product of the passenger arrival rate and the interval.
 Passenger arrivals during dwell time are directly estimated using the average arrival rate; this accounts for the additional boarding time these passengers cause, and the further arrivals during that time.
-On the other hand, Passengers alighting are drawn from a Binomial distribution, where each passenger alights with a stop-specific probability.
+On the other hand, passengers alighting at nonterminal stops are drawn from a Binomial distribution using a single assumed probability;
+all remaining passengers alight at the terminal stop.
 
-The recorded MTD vehicle location data provides travel-time estimates and dispatch headways.
-These quantities are used to calibrate the paper's triangular travel-time distribution and minimum separation between successive buses.
-Due to lack of recorded data, however, passenger arrival rates, alighting probabilities, and their corresponding coefficients $a_1$ and $a_2$ are assumed.
+The recorded MTD vehicle-position data provides approximate travel-time estimates and dispatch headways relative to the GTFS schedule.
+These quantities are used to calibrate the paper's triangular travel-time approximation and perturb scheduled dispatch times.
+Due to lack of recorded passenger data, however, passenger arrival rates, alighting probability, and their corresponding coefficients $a_0$, $a_1$, and $a_2$ are assumed, along with the minimum separation between successive buses.
 
 \subsection{Control Methods}
 
-Four control methods are compared to the baseline simulation:
+Four families of control methods are compared to the no-holding baseline simulation:
 
-Schedule-based holding methods delay a bus until its scheduled departure.
-Headway-based holding methods delay a bus when the time between it and its predecessor's departure is shorter than a target headway.
-Prediction-based holding methods delay a bus based on estimates for subsequent buses arrival times.
-The implementations of these three methods follow Berrebi et al.~\cite{berrebi2018holding}.
+Schedule-based holding methods delay an early bus toward its scheduled departure.
+Headway-based holding methods delay a bus when the time since its predecessor's departure is shorter than a target headway.
+Prediction-based holding methods delay a bus based on estimates for subsequent buses' arrival times.
+The implementations of these three families adapt methods found in Berrebi et al.~\cite{berrebi2018holding}
 
-% NOTE: i don't know if we plan on implementing stop-skipping?
-% I think it's probably best not to for consistency.
-The learning-based approach is based on the reinforcement learning framework of Rodriguez et al.~\cite{rodriguez2023}\ to holding-only control, where agents use headway and passenger information to choose when and how long to delay a bus.
+The learning-based approach is inspired by the reinforcement learning framework of Rodriguez et al.~\cite{rodriguez2023}
+and uses tabular Q-learning for holding-only control.
+Buses share a policy that uses headway and onboard passenger information to choose how long to delay a bus.
 
 \subsection{Evaluating results}
 
-% TODO: discuss experimental methodology (e.g. what are we measuring, how many trials, etc.) and discuss what visualizations we'll create & how we'll analyze them.
+% TODO: unreviewed slop from here on out.
+
+The evaluation procedure uses paired Monte Carlo replications, with 30 replications per policy by default.
+Each policy receives the same indexed random inputs for travel, dispatch, passenger arrivals, and alighting within a replication.
+Realized passenger counts can still differ because policies change the intervals over which passengers arrive.
+The learner trains for 200 episodes by default and is evaluated greedily using seeds separate from training.
+
+The main outcome is the coefficient of variation of departure headways at Illini Union, $\operatorname{std}(h)/\operatorname{mean}(h)$.
+Bunching is defined as a headway below 25\% of its scheduled value; close spacing and large gaps are also reported using thresholds of 50\% and 150\%, respectively.
+Headway statistics exclude the first two buses and the last bus to reduce finite-horizon boundary effects.
+Additional metrics include mean total holding per bus, onboard holding passenger-seconds, end queues, peak load, and mean headway variation across interior stops.
+The random-arrival waiting-time proxy is $E[h^2]/(2E[h])$; it excludes denied boarding and is not a measured passenger waiting time.
+
+Policy effects are measured relative to no holding within each evaluation seed.
+Means and approximate 95\% confidence intervals use the variation across replications, with interval half-width $1.96$ times the standard error.
+These intervals quantify simulation sampling variability, not uncertainty in calibration, demand assumptions, or model structure.
+Observed headways describe existing service, which may already include operator control, and are kept separate from the simulated no-holding comparator.
+
+Outputs record snapshot and GTFS provenance, retained dates, scenario settings, and random seeds.
+Visualizations include headway distributions, the trade-off between holding and headway variation, example bus trajectories, and training rewards.
+Example trajectories and simulated distribution plots use the first evaluation seed; aggregate comparisons use all replications.
