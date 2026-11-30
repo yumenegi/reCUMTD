@@ -1,0 +1,55 @@
+# Silver bunching lab
+
+Measure observed Silver headways, simulate a one-way line, and compare holding policies with a no-control baseline. Python 3.14, managed by **uv**; no web service, GPU, or API key required.
+
+```bash
+./sync.sh               # get the newest published snapshots and GTFS archives
+uv run sim             # calibrate, train the small RL baseline, compare, export
+uv run sim serve       # http://localhost:8080/report.html
+```
+
+`./run.sh` is a convenience equivalent to `uv run sim`; it also finds the project-local uv installed during development. On this checkout, use `./run.sh` and `./run.sh serve`. The sync script also finds that local installation automatically.
+
+Open `output/silver/report.html` directly for the offline interactive report. Calibration and RL are cached, so repeat comparisons are quick. All outputs are git-ignored. The first default run trains 200 episodes and evaluates 30 independent paired replications of every policy.
+
+`output/silver/playback.html` is a standalone black-and-white SVG player without chart libraries. It replays the first evaluation seed with policy selection, speed, pause and timeline controls. Filled buses are not holding; outlines indicate holding. Motion between recorded stop events is interpolated along a schematic stop sequence. Run `./run.sh compare --play` to simulate and open it, or `./run.sh compare --open` for the full report containing the same player. Reduced-motion settings disable autoplay.
+
+```bash
+# Choose policies (no control is always included).
+uv run sim compare --policies schedule headway daganzo-pilachowski --replications 100
+
+# Southbound, separate outputs and model.
+uv run sim compare --direction 1 --output output/southbound
+
+# Change the scenario; separate output avoids reusing an incompatible RL model.
+uv run sim compare --demand-scale 1.5 --max-hold-s 90 --output output/high-demand
+
+# Train explicitly, then evaluate on separate environment seeds.
+uv run sim train --episodes 1000 --output output/trained
+uv run sim compare --output output/trained --replications 100
+
+uv run sim methods
+uv run sim compare --help
+uv run pytest
+uv run ruff check src/sim tests
+```
+
+The initial calibrated case is **weekday daytime 13 Silver**, either direction, with Illini Union as the main control point and another control three stops downstream. Use `--controls IU:1,SPFLDGRGST:3` to choose northbound control stops. Existing `uv run python -m analysis.silver` measures 13/130 service; separate 130 calibration, shared corridors and fleet circulation are future extensions.
+
+The comparison includes the seven closed-form methods in Berrebi et al.: naive schedule, naive headway, Daganzo, Xuan, Bartholdi–Eisenstein, Daganzo–Pilachowski, and Berrebi; both hybrid combinations; and a trainable tabular Q-learning holding policy. The **observed GTFS-RT baseline** and **simulated no-control baseline** have different roles: observations describe existing service, while policy effects use paired simulations with the same indexed random inputs. GTFS also supplies the scheduled headway target.
+
+The engine follows Bellei–Gkoumas' capacity-constrained, non-overtaking recurrence, triangular running times, Poisson arrivals, binomial alighting and arrivals during dwell. This is a calibrated research framework with explicit assumptions, not a validated prediction of MTD policy benefits. Passenger demand is assumed; predictions are simple causal estimates; RL is a holding-only prototype, **not** a replication of Rodriguez's deep multi-agent holding-and-stop-skipping system. See [model details and method coverage](docs/simulator.md).
+
+| Module | Responsibility |
+|---|---|
+| `analysis/` | Existing read-only data access, GTFS calendars and inferred passages |
+| `sim/calibrate.py` | Coverage filters, running-time fit and cached provenance |
+| `sim/model.py` | Line dynamics and passenger accounting |
+| `sim/policies.py` | Closed-form holding rules and hybrids |
+| `sim/learning.py` | Q-learning, model persistence and compatibility checks |
+| `sim/experiment.py` | Paired replications, metrics and confidence intervals |
+| `sim/charts.py` | Interactive chart construction |
+| `sim/report.py`, `sim/templates/` | CSV/JSON exports and offline page layout |
+| `sim/cli.py` | Argument parsing and orchestration |
+
+Each experiment exports `results.json`, `summary.csv`, `replications.csv`, `observed.csv`, and `example-events.csv`. Results record the snapshot name and SHA-256, dataset revision, GTFS versions and hashes, service dates, coverage exclusions, assumptions, seeds, runtime and simulator source hash. Snapshots are always opened read-only and immutable. Rerun `./sync.sh` before a new analysis; the simulator picks the newest local snapshot automatically.

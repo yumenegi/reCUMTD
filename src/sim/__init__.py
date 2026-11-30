@@ -1,2 +1,4 @@
 def main() -> None:
-    print("Hello from sim!")
+    from sim.cli import main as run
+
+    run()

@@ -5,6 +5,11 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
+if ! command -v uvx >/dev/null 2>&1 && [[ -x .tools/uvx ]]; then
+  export PATH="$PWD/.tools:$PATH"
+  export UV_CACHE_DIR="$PWD/.tools/cache"
+fi
+
 uvx --from huggingface_hub hf download hikarinko/cumtd --repo-type dataset \
   --include "snapshots/*" --include "gtfs/*" \
   --local-dir data "$@"

@@ -1,0 +1,25 @@
+<section id="playback" aria-label="Simulation playback">
+  <style>
+    #playback { color: #111; background: white; padding: 20px 0; }
+    #playback .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    #playback button, #playback select { font: inherit; color: black; background: white; border: 1px solid #aaa; border-radius: 0; padding: 5px 8px; }
+    #playback :focus-visible { outline: 2px solid black; outline-offset: 3px; }
+    #bus-time { display: block; width: 100%; margin: 0; accent-color: black; }
+    #bus-clock { margin-left: auto; font-variant-numeric: tabular-nums; }
+    #bus-strip { display: block; width: 100%; height: 150px; }
+    #bus-strategy { margin: 12px 0 0; font-size: 13px; color: #555; min-height: 1.5em; }
+    #playback .controls label { display: flex; gap: 6px; align-items: center; }
+    @media(prefers-reduced-motion:reduce) { #playback { scroll-behavior: auto; } }
+  </style>
+  <div class="controls">
+    <button type="button" id="bus-play">Play</button>
+    <select id="bus-policy" aria-label="Playback policy"></select>
+    <label>Speed <select id="bus-speed"><option value="1">1×</option><option value="5">5×</option><option value="10" selected>10×</option><option value="30">30×</option><option value="60">60×</option></select></label>
+    <output id="bus-clock" aria-label="Simulation time"></output>
+  </div>
+  <p id="bus-strategy" aria-live="polite"></p>
+  <svg id="bus-strip" role="img" aria-label="Simulated trips along the route. Outline buses are holding; filled buses are not holding."></svg>
+  <input type="range" id="bus-time" step="1" aria-label="Simulation timeline">
+  <script type="application/json" id="playback-data">${data}</script>
+  <script>${script}</script>
+</section>
