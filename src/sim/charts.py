@@ -33,17 +33,17 @@ SYMBOLS = [
     "star",
 ]
 SHORT_NAMES = {
-    "none": "No control",
-    "schedule": "Schedule",
-    "headway": "Headway",
-    "daganzo": "Daganzo",
-    "xuan": "Xuan",
-    "bartholdi": "Bartholdi",
-    "daganzo-pilachowski": "Daganzo–P.",
-    "berrebi": "Berrebi",
-    "hybrid-1": "Hybrid 1",
-    "hybrid-2": "Hybrid 2",
-    "rl": "Learned hold",
+    "none": "No holding",
+    "schedule": "Timetable",
+    "headway": "Target gap",
+    "daganzo": "Partial gap",
+    "xuan": "Timetable + gap",
+    "bartholdi": "Next-bus ETA",
+    "daganzo-pilachowski": "Two-sided gaps",
+    "berrebi": "Fleet spacing",
+    "hybrid-1": "ETA + gaps",
+    "hybrid-2": "Fleet + gaps",
+    "rl": "Learned holds",
 }
 
 

@@ -9,17 +9,31 @@ from dataclasses import dataclass
 import numpy as np
 
 POLICIES = {
-    "none": "No control",
-    "schedule": "Naive schedule",
-    "headway": "Naive headway",
-    "daganzo": "Daganzo (2009)",
-    "xuan": "Xuan et al. (2011)",
-    "bartholdi": "Bartholdi–Eisenstein (2011)",
-    "daganzo-pilachowski": "Daganzo–Pilachowski (2011)",
-    "berrebi": "Berrebi et al. (2015)",
-    "hybrid-1": "Hybrid 1: Bartholdi + D–P",
-    "hybrid-2": "Hybrid 2: Berrebi + D–P",
+    "none": "No holding",
+    "schedule": "Wait for timetable",
+    "headway": "Keep the planned gap",
+    "daganzo": "Partly restore the gap",
+    "xuan": "Balance timetable and gap",
+    "bartholdi": "Use the next bus's ETA",
+    "daganzo-pilachowski": "Balance front and rear gaps",
+    "berrebi": "Spread the largest fleet gap",
+    "hybrid-1": "Next-bus ETA + gap balancing",
+    "hybrid-2": "Fleet spacing + gap balancing",
     "rl": "Learned holding (tabular Q)",
+}
+
+POLICY_DESCRIPTIONS = {
+    "none": "Leave as soon as boarding is finished.",
+    "schedule": "Hold an early bus until its scheduled departure.",
+    "headway": "Hold until the time since the previous bus reaches the scheduled gap.",
+    "daganzo": "Correct part of a short gap instead of waiting for the full scheduled gap.",
+    "xuan": "Combine how early the bus is with how close it is to the bus ahead.",
+    "bartholdi": "Hold for a share of the following bus's predicted arrival time, with a minimum front gap.",
+    "daganzo-pilachowski": "Use both the gap ahead and the predicted gap behind to choose a hold.",
+    "berrebi": "Look at all following buses and distribute the largest predicted relative gap.",
+    "hybrid-1": "Use the next bus's ETA at Illini Union and balance front/rear gaps at other controls.",
+    "hybrid-2": "Use fleet-wide predictions at Illini Union and balance front/rear gaps at other controls.",
+    "rl": "A trained table chooses a hold from the front gap, predicted rear gap and onboard load.",
 }
 
 

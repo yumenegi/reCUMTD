@@ -10,6 +10,7 @@ from string import Template
 from plotly.offline import get_plotlyjs
 
 from sim.charts import build_charts
+from sim.playback import render_playback
 from sim.policies import POLICIES
 
 
@@ -99,6 +100,7 @@ def write_report(output: Path, report: dict, examples: dict, training: dict | No
             + "</details>"
         )
     values = {
+        "playback": render_playback(c, examples),
         "plotly_js": get_plotlyjs(),
         "direction_name": "Northbound" if c["direction"] == "0" else "Southbound",
         "observed_cv": f"{observed['cv_h']:.3f}",
@@ -113,3 +115,14 @@ def write_report(output: Path, report: dict, examples: dict, training: dict | No
     template = files("sim").joinpath("templates/report.html").read_text()
     content = Template(template).substitute(values)
     (output / "report.html").write_text(content)
+    direction = "Northbound" if c["direction"] == "0" else "Southbound"
+    (output / "playback.html").write_text(
+        '<!doctype html><html lang="en"><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        "<title>Silver playback</title>"
+        '<body style="margin:0;color:black;background:white;font:14px Arial,sans-serif">'
+        '<main style="max-width:1100px;margin:48px auto;padding:0 20px">'
+        f'<h1 style="font-size:20px;font-weight:400">13 Silver / {direction}</h1>'
+        + values["playback"]
+        + "</main></body></html>"
+    )

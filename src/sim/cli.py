@@ -79,6 +79,9 @@ def parser():
             sub.add_argument(
                 "--open", action="store_true", help="open the completed offline report"
             )
+            sub.add_argument(
+                "--play", action="store_true", help="open the lightweight bus playback"
+            )
     commands.add_parser("methods", help="list available methods")
     serve = commands.add_parser(
         "serve", help="preview an existing report on 0.0.0.0:8080"
@@ -212,7 +215,8 @@ def main():
         print(
             f"Evaluation: {report['runtime']['evaluation_s']:.2f}s; total: {time.perf_counter() - started:.2f}s"
         )
-        if args.open:
-            webbrowser.open((args.output / "report.html").resolve().as_uri())
+        if args.open or args.play:
+            filename = "playback.html" if args.play else "report.html"
+            webbrowser.open((args.output / filename).resolve().as_uri())
     except (ValueError, FileNotFoundError, KeyError, json.JSONDecodeError) as error:
         ap.error(str(error))

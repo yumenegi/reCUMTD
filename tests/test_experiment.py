@@ -54,3 +54,9 @@ def test_offline_report_and_machine_readable_exports(line, tmp_path):
                 )
 
     Scripts().feed(content)
+    playback = (tmp_path / "playback.html").read_text()
+    Scripts().feed(playback)
+    assert "plotly" not in playback.lower()
+    assert "<canvas" not in playback
+    assert 'id="bus-strip"' in playback
+    assert 'id="bus-time"' in playback

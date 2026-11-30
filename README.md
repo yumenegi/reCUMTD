@@ -12,6 +12,8 @@ uv run sim serve       # http://localhost:8080/report.html
 
 Open `output/silver/report.html` directly for the offline interactive report. Calibration and RL are cached, so repeat comparisons are quick. All outputs are git-ignored. The first default run trains 200 episodes and evaluates 30 independent paired replications of every policy.
 
+`output/silver/playback.html` is a standalone black-and-white SVG player without chart libraries. It replays the first evaluation seed with policy selection, speed, pause and timeline controls. Filled buses are not holding; outlines indicate holding. Motion between recorded stop events is interpolated along a schematic stop sequence. Run `./run.sh compare --play` to simulate and open it, or `./run.sh compare --open` for the full report containing the same player. Reduced-motion settings disable autoplay.
+
 ```bash
 # Choose policies (no control is always included).
 uv run sim compare --policies schedule headway daganzo-pilachowski --replications 100
