@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Silver — holding comparison</title>
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: #f7f6f2; color: #252c26; font: 15px/1.55 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+    main { max-width: 1160px; margin: auto; padding: 28px 36px 64px; }
+    nav { display: flex; align-items: baseline; gap: 24px; padding-bottom: 22px; border-bottom: 1px solid #b9bfb5; }
+    nav strong { margin-right: auto; font-size: 17px; font-weight: 600; }
+    a { color: #245e50; text-underline-offset: 3px; }
+    nav a { text-decoration: none; font-size: 13px; }
+    a:hover { text-decoration: underline; }
+    a:focus-visible, summary:focus-visible { outline: 2px solid #245e50; outline-offset: 4px; }
+    header { margin: 42px 0 34px; }
+    h1 { margin: 0 0 10px; font-size: clamp(27px, 3vw, 34px); line-height: 1.2; font-weight: 500; letter-spacing: -.6px; }
+    h2 { margin: 0 0 16px; font-size: 20px; font-weight: 500; }
+    p { max-width: 850px; margin: 10px 0; }
+    .muted, .note { color: #60685e; }
+    .note { font-size: 13px; }
+    section { margin: 38px 0; }
+    .scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    th { text-align: right; padding: 12px 10px; color: #60685e; font-weight: 500; border-bottom: 1px solid #9ea69a; white-space: nowrap; }
+    td { padding: 12px 10px; text-align: right; border-bottom: 1px solid #dce0d6; white-space: nowrap; }
+    th:first-child, td:first-child { padding-left: 0; text-align: left; }
+    tbody tr:hover { background: #eeefe7; }
+    tbody tr:first-child td { font-weight: 600; }
+    .plots { margin: 40px 0; }
+    .plot { min-width: 0; }
+    .plot + .plot { margin-top: 36px; }
+    .downloads { display: flex; flex-wrap: wrap; gap: 10px 24px; font-size: 13px; }
+    .coverage th, .coverage td { text-align: left; }
+    .coverage tbody tr:first-child td { font-weight: 400; }
+    details { margin: 24px 0; }
+    summary { cursor: pointer; color: #245e50; font-size: 14px; }
+    details[open] > summary { margin-bottom: 18px; }
+    @media(max-width: 650px) {
+      main { padding: 20px 18px 40px; }
+      nav { gap: 18px; flex-wrap: wrap; }
+      nav strong { flex-basis: 100%; }
+      header { margin-top: 32px; }
+      section { margin: 30px 0; }
+      th, td { padding: 10px 8px; }
+    }
+    @media print { nav, .downloads { display: none; } main { max-width: none; padding: 0; } }
+  </style>
+  <script>${plotly_js}</script>
+</head>
+<body>
+<main>
+  <nav aria-label="Report sections">
+    <strong>reCUMTD</strong>
+    <a href="#comparison">Comparison</a>
+    <a href="#movement">Movement</a>
+    <a href="#run">Run details</a>
+    <a href="#downloads">Downloads</a>
+  </nav>
+  <header>
+    <h1>13 Silver</h1>
+    <p class="muted">${direction_name}</p>
+  </header>
+  <section id="comparison" aria-labelledby="comparison-title">
+    <h2 id="comparison-title">Paired policy comparison</h2>
+    <p class="note">Observed: ${observed_n} headways, CV ${observed_cv}, ${observed_bunched} bunched.</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Policy results, scroll horizontally on small screens">
+      <table>
+        <thead><tr><th scope="col">Policy</th><th scope="col" title="Headway coefficient of variation at Illini Union">IU CV</th><th scope="col" title="Mean headway coefficient of variation across interior stops">Route CV</th><th scope="col" title="Headway below 25% of schedule">Bunched</th><th scope="col">Hold / bus, s</th><th scope="col" title="Random-arrival estimate; excludes denied boarding">Wait proxy, s</th><th scope="col" title="Paired difference from simulated no control, with Monte Carlo 95% confidence interval">Wait change, s</th></tr></thead>
+        <tbody>${comparison_rows}</tbody>
+      </table>
+    </div>
+  </section>
+  <div class="plots">
+    <div class="plot">${tradeoff_chart}</div>
+    <div class="plot">${histogram_chart}</div>
+  </div>
+  <section id="movement" aria-label="Simulated bus movement">
+    <h2>Bus movement</h2>
+    ${trajectory_chart}
+  </section>
+  <section id="run" aria-label="Run details">
+    <details>
+      <summary>Run settings</summary>
+      <div class="coverage"><table><tbody>${settings_rows}</tbody></table></div>
+    </details>
+    <details>
+      <summary>Data coverage</summary>
+      <div class="scroll coverage"><table><thead><tr><th scope="col">Date</th><th scope="col">Passages / schedule</th><th scope="col">Coverage</th><th scope="col">Decision</th></tr></thead><tbody>${coverage_rows}</tbody></table></div>
+    </details>
+    ${training_details}
+  </section>
+  <section id="downloads" aria-labelledby="downloads-title">
+    <h2 id="downloads-title">Downloads</h2>
+    <div class="downloads"><a href="summary.csv" download>Summary CSV</a><a href="replications.csv" download>Replications CSV</a><a href="observed.csv" download>Observed headways CSV</a><a href="example-events.csv" download>Example trajectories CSV</a><a href="results.json" download>Full results JSON</a></div>
+  </section>
+</main>
+<script>
+  document.querySelectorAll('details').forEach(function (detail) {
+    detail.addEventListener('toggle', function () {
+      if (detail.open) window.dispatchEvent(new Event('resize'));
+    });
+  });
+</script>
+</body>
+</html>
