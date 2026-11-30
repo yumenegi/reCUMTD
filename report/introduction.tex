@@ -1,0 +1,53 @@
+\section{Introduction}
+\label{sec:intro}
+
+Stops on the University of Illinois Urbana-Champaign campus account for 61\%
+of the daily ridership of the Champaign-Urbana Mass Transit District (MTD),
+according to a 2019 campus ridership study \cite{lee2020}. In early 2026, MTD
+carried about 46,800 rides per weekday \cite{apta2026q1}. Although these
+figures are from different years---and thus cannot validly indicate the
+number of university-associated MTD riders---they give a rough estimate of
+the sheer volume of ridership on the concentrated University of Illinois
+campus. One of the busiest stops in the MTD campus sector is the Illini Union
+\cite{lee2020}, served by nine routes on weekdays, five on Saturdays, and four on Sundays
+\cite{mtdgtfs}. The
+13/130 Silver is one of those vital routes, scheduled every 10 minutes from
+08:00 to 17:00 on weekdays (13 Silver) and every 20 minutes in the evenings
+and on weekends (130 Silver) \cite{mtdgtfs}.
+
+On routes this frequent, riders tend to arrive at random rather than by the
+timetable, so the gap between buses, not the schedule, sets how long they wait
+(see the studies summarized in \cite{berrebi2018holding}). Those gaps are
+unstable. A bus that falls slightly behind meets more waiting passengers,
+spends longer loading, and falls further behind, while the bus behind catches
+up; the pair eventually arrives together, followed by a long gap
+\cite{bellei2010,berrebi2018holding}. This pattern, known as bus bunching, is
+common on campus routes, where demand surges as classes start and end
+\cite{berrebi2018practice,saw2019}, and bunching at a stop shared by several
+routes can spread from one line to another \cite{rezazada2024}. Passing
+periods at Illini Union combine all of these conditions.
+
+Researchers have proposed controls that restore even spacing, chiefly holding
+a bus at a control stop until the gap ahead reaches a target
+\cite{berrebi2018holding} and, more recently, reinforcement-learning policies
+that combine holding with stop-skipping \cite{rodriguez2023}. Most of this
+evidence comes from simulation. The few field trials found that
+vehicle-location dropouts, unclear driver instructions, and traffic signals
+decided whether holding worked on the street \cite{berrebi2018practice}, and
+the reviewed literature contains no study that measures bunching at a
+multi-route campus stop during class changes.
+
+This report addresses that gap for the 13 and 130 Silver at Illini Union. The
+study polled MTD's real-time vehicle-position feed every 10 seconds, inferred
+when each bus left each stop, and compared the observed headways with the
+published schedule. A simulation calibrated on those measurements then
+compares holding strategies against a no-control baseline. The report is
+written for MTD service-planning and operations staff, who are familiar with
+headways, General Transit Feed Specification (GTFS) data, and schedule
+adherence, and closes with recommendations on which control strategy, if any,
+MTD should test on the Silver.
+% TODO: once results are in, add one sentence stating the headline finding.
+
+The findings are limited by a short measurement window in late fall 2026,
+departure times estimated from position updates rather than reported stops,
+and simulated strategies that have not been tested on the street.
