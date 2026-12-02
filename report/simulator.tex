@@ -1,5 +1,23 @@
 \subsection{Comparing holding strategies}
 
+\begin{figure*}[t]
+  \centering
+  \BeginAccSupp{method=escape,Alt={Four panels compare holding time with squared headway variation for schedule, headway, prediction, and original tabular learning methods. Restoring the scheduled gap and the fleet-spacing hybrid achieve similar regularity, but the hybrid requires about half as much holding. Lower-left positions indicate more regular service with less holding.}}
+  \includegraphics[width=\textwidth]{figs/tradeoff-by-family.pdf}
+  \EndAccSupp{}
+  \caption{Regularity and holding cost at Illini Union, northbound. Each point represents a method; whiskers show approximate 95\% confidence intervals across 30 paired runs. The learning panel shows the original tabular controller, not the additional neural experiments. Source: project team's simulation using MTD vehicle-position and GTFS data from November 12--13, 2026.}
+  \label{fig:holding-tradeoff}
+\end{figure*}
+
+\begin{figure}[t]
+  \centering
+  \BeginAccSupp{method=escape,Alt={A route profile compares observed squared headway variation at successive northbound stops with the simulated no-holding mean and uncertainty band. The comparison shows where the model agrees with or differs from the observed service on the calibration days.}}
+  \includegraphics[width=\columnwidth]{figs/validation-route-cv2.pdf}
+  \EndAccSupp{}
+  \caption{Observed and simulated headway variation along the northbound route. Points represent observed service; the line represents the no-holding simulation. Error bars and shading show approximate 95\% intervals. Source: project team's analysis of MTD vehicle-position and GTFS data from November 12--13, 2026, and 30 simulation runs.}
+  \label{fig:observed-simulated}
+\end{figure}
+
 The simulation examines whether more even bus spacing justifies the additional delay that holding creates for passengers already onboard.
 The comparison applies the same service conditions to each strategy and measures changes against a simulated no-holding baseline.
 Observed MTD headways describe existing service, which may already include drivers' efforts to maintain spacing.
@@ -22,6 +40,9 @@ The Daganzo--Pilachowski rule, which balances the gaps ahead of and behind a bus
 Combining a fleet-spacing rule at Illini Union with gap balancing at the other control stop produced a CV of 0.309 with about 61 seconds of holding.
 That combination approached the regularity of restoring the scheduled gap with roughly half the holding time.
 These results suggest that MTD should consider the delay imposed on riders already onboard alongside improvements in spacing.
+Figure~\ref{fig:holding-tradeoff} shows these compromises across the holding families.
+The vertical axis uses CV squared, so lower values still indicate more regular service.
+
 
 Additional experiments compared the original learning-based controller with an extension that considers the stop and time of day, and a neural controller that learns from bus gaps, passenger load, and schedule information~\cite{vanhasselt2015}.
 Three independent training attempts, each followed by 30 evaluation runs, showed no consistent advantage from neural control over the two-sided gap rule in either direction.
@@ -39,5 +60,7 @@ MTD needs evidence about both waiting passengers and riders already onboard to j
 Passenger counts would strengthen that comparison.
 The current model infers demand from broad occupancy categories and retains assumptions about passenger turnover and boarding times.
 Approximate departure times, a two-day calibration window, and the absence of interactions with other routes also limit conclusions.
+Figure~\ref{fig:observed-simulated} compares simulated and observed headway variation along the route.
+The comparison uses the same days that informed calibration, so agreement provides a check on the model rather than independent evidence of performance on other service days.
 Testing how the results change under different demand and travel conditions would help identify a strategy worth assessing in practice.
 Any later field trial would also need to account for driver instructions, unreliable vehicle-location updates, and traffic signals, which affected the field implementation examined by Berrebi et al.~\cite{berrebi2018practice}.
