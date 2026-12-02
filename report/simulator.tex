@@ -1,63 +1,43 @@
-% Editorial follow-up for the methodology author: separate random seeds do not
-% by themselves prevent overfitting; the baseline evaluation paragraph overstates this.
-\subsection{Implementation details and additional experiments}
+\subsection{Comparing holding strategies}
 
-The experiments apply the one-direction model separately to northbound and southbound service.
-Calibration uses the complete November 12--13, 2026 collection windows from snapshot \texttt{mtd-20261116T222409Z.sqlite}.
-The current implementation also infers stop-specific demand from reported occupancy categories, while retaining assumptions about passenger turnover and boarding times.
-The three formula-based families described above contain seven methods adapted from Berrebi et al.~\cite{berrebi2018holding}.
-Two hybrids apply different rules at Illini Union and the other control stop.
-Controllers add holding after boarding, capped at 120 seconds per stop.
-Prediction-based rules use available bus movements and scheduled travel times, without access to future simulated events.
+The simulation examines whether more even bus spacing justifies the additional delay that holding creates for passengers already onboard.
+The comparison applies the same service conditions to each strategy and measures changes against a simulated no-holding baseline.
+Observed MTD headways describe existing service, which may already include drivers' efforts to maintain spacing.
+Those observations provide context, rather than a direct measure of what would happen without control.
 
-Additional learning experiments extend the tabular baseline described above with a stop-aware table and a small Double Deep Q-Network~\cite{vanhasselt2015}.
-A table stores estimated action values for different conditions; a neural network estimates those values from its inputs.
-All three policies choose among six holding durations.
-The stop-aware table adds stop and time information to front and rear gaps and passenger load.
-The neural policy also considers timetable deviation and scheduled headway.
-These extensions also control holding only; they do not reproduce Rodriguez et al.'s cooperative holding-and-stop-skipping system~\cite{rodriguez2023}.
+The experiments model northbound and southbound weekday daytime 13 Silver service separately, using the complete collection windows from November 12--13, 2026.
+Seven holding methods from Berrebi et al.~\cite{berrebi2018holding} and two combinations of those methods represent different ways to use schedules, bus gaps, and arrival predictions.
+Every strategy limits additional holding to two minutes per control stop.
+Prediction-based strategies rely on available bus movements and scheduled travel times, rather than perfect knowledge of when following buses will arrive.
 
-One training episode simulates the full service window in one direction.
-The additional benchmark repeats the 200-episode training process with three independent training seeds for each learner.
-Those attempts assess training variability separately from the 30 evaluation runs per trained policy.
-A seed identifies a reproducible sequence of random inputs.
-The stop-aware table and neural policy train with varied demand and travel times.
-Four separate validation runs compare saved versions and select the version with the lowest approximate waiting-and-holding cost.
-Final evaluation freezes each policy and uses separate random inputs.
-Separate random inputs do not by themselves prevent overfitting or establish real-world performance.
+\subsection{Weighing regularity against delay}
 
-The observed baseline describes existing MTD service, which may already reflect drivers' control decisions.
-Policy effects use paired differences from the simulated no-holding baseline, rather than differences from observed service.
-Alongside headway CV, the comparison reports total holding per bus and a random-arrival waiting proxy, $E[h^2]/(2E[h])$~\cite{bellei2010}.
-The proxy estimates waiting from bus spacing, but excludes denied boarding and time spent holding onboard.
-A lower value therefore does not establish a net passenger time saving.
-Demand inferred from broad occupancy categories, approximate departure times, and the absence of shared-route interactions also limit conclusions.
+Northbound results show that holding can improve spacing, but the amount of improvement depends on how long buses wait.
+Restoring the scheduled gap reduced the Illini Union headway coefficient of variation (CV) from 0.401 without holding to 0.308.
+A lower CV indicates more even gaps between departures.
+That improvement required about 123 seconds of additional holding per bus across the control stops.
 
-\subsection{Holding strategies in simulation}
+Other strategies offered different compromises.
+The Daganzo--Pilachowski rule, which balances the gaps ahead of and behind a bus, produced a CV of 0.351 with about 26 seconds of holding.
+Combining a fleet-spacing rule at Illini Union with gap balancing at the other control stop produced a CV of 0.309 with about 61 seconds of holding.
+That combination approached the regularity of restoring the scheduled gap with roughly half the holding time.
+These results suggest that MTD should consider the delay imposed on riders already onboard alongside improvements in spacing.
 
-% Evidence: output/main-integration/north/results.json and the existing
-% report/figs/holding-summary.tex; 30 paired seeds 42--71, calibration version 6.
-% Formula results do not depend on RL training. Reproduce without a saved model:
-% ./run.sh compare --policies none headway daganzo-pilachowski hybrid-2
-% --direction 0 --replications 30 --seed 42 --output output/paper-north
-% Repeat with direction 1 and a separate output directory for southbound results.
-The northbound comparison uses the same 30 runs as the report's existing figures and shows a trade-off between regularity and holding time.
-Restoring the scheduled gap reduced Illini Union headway CV from 0.401 without holding to 0.308, but added about 123 seconds of holding per bus across control stops.
-In other words, buses left with more even gaps, while riders already onboard faced additional delay.
+Additional experiments compared the original learning-based controller with an extension that considers the stop and time of day, and a neural controller that learns from bus gaps, passenger load, and schedule information~\cite{vanhasselt2015}.
+Three independent training attempts, each followed by 30 evaluation runs, showed no consistent advantage from neural control over the two-sided gap rule in either direction.
+For the stop-aware controller, the validation comparison retained the initial spacing rule rather than the learned adjustments in every training attempt.
+These findings do not yet support choosing a more complex learned controller over simpler holding rules.
+The experiments address holding only, rather than the combined holding and stop-skipping approach studied by Rodriguez et al.~\cite{rodriguez2023}.
 
-Balancing front and rear gaps with the Daganzo--Pilachowski rule produced a CV of 0.351 with about 26 seconds of holding.
-Using the fleet's predicted gaps at Illini Union and balancing adjacent gaps at the other control stop reached 0.309 with about 61 seconds of holding.
-The hybrid therefore approached the regularity of restoring the scheduled gap with roughly half the holding time.
-Choosing a method requires weighing both outcomes.
+\subsection{Implications for MTD}
 
-% Evidence: output/main-integration/benchmark/results.json; arithmetic means of
-% the three trained-policy evaluation means, not 90 independent trained models.
-% Reproduce: uv run --extra neural python -m sim.benchmark
-% --learners legacy contextual neural --episodes 200 --replications 30
-The supplementary learning benchmark uses 30 separate evaluation runs, with seeds 50000--50029, for each trained policy.
-Across three independently trained neural policies, mean CV reached 0.364 northbound and 0.377 southbound, compared with 0.363 and 0.373 for the two-sided gap rule on those same runs.
-Those results do not establish a consistent advantage from neural control.
+The findings support further evaluation of simple gap-based rules and the fleet-spacing combination before MTD considers deployment.
+More regular headways can reduce expected waiting for passengers who arrive at random~\cite{bellei2010}, but the waiting estimate used here excludes denied boarding and time spent holding onboard.
+A lower waiting estimate therefore does not establish a net passenger time saving.
+MTD needs evidence about both waiting passengers and riders already onboard to judge the overall benefit.
 
-Validation selected the stop-aware table's initial spacing rule instead of learned corrections for all three training seeds in both directions.
-For those training attempts, learning did not improve the validation cost over the starting rule.
-MTD should therefore evaluate simple gap-based rules further before investing in a more complex learned controller, and collect passenger counts to test the waiting-versus-holding trade-off under measured demand.
+Passenger counts would strengthen that comparison.
+The current model infers demand from broad occupancy categories and retains assumptions about passenger turnover and boarding times.
+Approximate departure times, a two-day calibration window, and the absence of interactions with other routes also limit conclusions.
+Testing how the results change under different demand and travel conditions would help identify a strategy worth assessing in practice.
+Any later field trial would also need to account for driver instructions, unreliable vehicle-location updates, and traffic signals, which affected the field implementation examined by Berrebi et al.~\cite{berrebi2018practice}.
