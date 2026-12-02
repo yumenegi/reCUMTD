@@ -73,6 +73,17 @@ def test_no_predecessor_or_follower_means_no_contextual_hold():
     assert agent.choose(replace(c, predictions=())) == 0
 
 
+def test_training_variation_respects_fitted_peak_demand(line, tmp_path):
+    line = {**line, "boarding_per_min": [0, 0.6, 29.9, 0.6, 0.3, 0]}
+    scenario = Scenario()
+    model = learning.train(
+        line, scenario, (2, 4), tmp_path / "peak.json", 10, 42, "contextual"
+    )
+    factors = [row["demand_factor"] for row in model["training_variation"]]
+    assert max(factors) < 1.01
+    assert all(scenario.board_s * 29.9 * factor / 60 < 1 for factor in factors)
+
+
 def test_invalid_contextual_table_fails():
     with pytest.raises(ValueError):
         ContextualPolicy(120, table={"bad": [np.nan] * 6})

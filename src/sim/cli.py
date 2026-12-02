@@ -74,7 +74,7 @@ def parser():
         for field in fields(Scenario):
             sub.add_argument(
                 "--" + field.name.replace("_", "-"),
-                type=int if field.name == "capacity" else float,
+                type=int if field.name in {"capacity", "seats"} else float,
                 default=field.default,
             )
         if command == "compare":
@@ -88,6 +88,39 @@ def parser():
             sub.add_argument(
                 "--play", action="store_true", help="open the lightweight bus playback"
             )
+    figures = commands.add_parser(
+        "figures", help="write print-ready report figures from a compare run"
+    )
+    figures.add_argument(
+        "--input",
+        type=Path,
+        default=ROOT / "output" / "silver",
+        help="compare output directory (default output/silver)",
+    )
+    figures.add_argument(
+        "--output",
+        type=Path,
+        default=ROOT / "report" / "figs",
+        help="figure directory (default report/figs)",
+    )
+    figures.add_argument(
+        "--format", nargs="+", default=["pdf", "svg"], choices=["pdf", "png", "svg"]
+    )
+    figures.add_argument(
+        "--trajectories",
+        nargs="+",
+        default=["none", "headway", "berrebi"],
+        help="policies for the time-space panels",
+    )
+    figures.add_argument(
+        "--window",
+        nargs="+",
+        type=float,
+        default=[2],
+        metavar="H",
+        help="time-space window: START_H END_H in local hours, or one width in hours "
+        "placed where no control bunches most (default 2)",
+    )
     commands.add_parser("methods", help="list available methods")
     serve = commands.add_parser(
         "serve", help="preview an existing report on 0.0.0.0:8080"
@@ -118,6 +151,24 @@ def main():
     if args.command == "methods":
         for key, label in POLICIES.items():
             print(f"{key:23} {label}")
+        return
+    if args.command == "figures":
+        from sim.figures import build
+
+        if not (args.input / "results.json").exists():
+            ap.error(f"{args.input / 'results.json'} is missing; run uv run sim first")
+        try:
+            paths = build(
+                args.input,
+                args.output,
+                args.format,
+                args.trajectories,
+                tuple(args.window) if len(args.window) == 2 else args.window[0],
+            )
+        except (ValueError, FileNotFoundError, KeyError) as error:
+            ap.error(f"{error}; rerun uv run sim compare to refresh the exports")
+        for path in paths:
+            print(path.relative_to(ROOT) if path.is_relative_to(ROOT) else path)
         return
     if args.command == "serve":
         if not (args.directory / "report.html").exists():
@@ -269,6 +320,14 @@ def main():
             print(
                 f"{row['policy']:25} {row['cv_h']['mean']:7.3f} {row['bunched_share']['mean']:8.1%} "
                 f"{row['mean_hold_s_per_bus']['mean']:9.1f}s {row['paired_delta_random_arrival_wait_s']['mean']:+8.1f}s"
+            )
+        if report["validation"]:
+            v = report["validation"]
+            fo, fs = v["feedback_observed"], v["feedback_simulated"]
+            print(
+                f"\nValidation, no control vs observed along the route: CV² RMSE {v['cv2_rmse']:.3f}, "
+                f"bias {v['cv2_bias']:+.3f}; dwell feedback slope {fs['slope']:+.4f} "
+                f"(observed {fo['slope']:+.4f} ± {fo['ci95']:.4f})"
             )
         print(f"\nReport: {(args.output / 'report.html').resolve()}")
         print(

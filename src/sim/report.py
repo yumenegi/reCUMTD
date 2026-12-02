@@ -25,8 +25,13 @@ def csv_file(path: Path, rows: list[dict]):
 
 def write_report(output: Path, report: dict, examples: dict, training: dict | None):
     output.mkdir(parents=True, exist_ok=True)
-    (output / "results.json").write_text(json.dumps(report, indent=2))
+    bulky = {"iu_headways", "route_cv"}
+    (output / "results.json").write_text(
+        json.dumps({k: v for k, v in report.items() if k not in bulky}, indent=2)
+    )
     csv_file(output / "replications.csv", report["replications"])
+    csv_file(output / "iu-headways.csv", report["iu_headways"])
+    csv_file(output / "route-cv.csv", report["route_cv"])
     csv_file(output / "observed.csv", report["calibration"]["observed"])
     flat = []
     for row in report["summary"]:
@@ -83,7 +88,8 @@ def write_report(output: Path, report: dict, examples: dict, training: dict | No
         ("Replications", len(report["evaluation_seeds"])),
         ("Control stops", ", ".join(report["controls"])),
         ("Capacity", scenario["capacity"]),
-        ("Demand per minute", scenario["demand_per_min"]),
+        ("Seats (occupancy mapping)", scenario["seats"]),
+        ("Minimum alighting share", scenario["alight_probability"]),
         ("Demand scale", scenario["demand_scale"]),
         ("Travel time scale", scenario["travel_scale"]),
         ("Hold limit, seconds", scenario["max_hold_s"]),

@@ -55,9 +55,8 @@ def fit_validated(
         demand, travel = rng.uniform(0.85, 1.15, 2)
         peak_rate = (
             scenario.board_s
-            * scenario.demand_per_min
+            * max(calibration["boarding_per_min"])
             * scenario.demand_scale
-            * 2.5
             / 60
         )
         if peak_rate > 0:

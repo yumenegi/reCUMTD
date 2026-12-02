@@ -4,6 +4,7 @@
 
 The experiments apply the one-direction model separately to northbound and southbound service.
 Calibration uses the complete November 12--13, 2026 collection windows from snapshot \texttt{mtd-20261116T222409Z.sqlite}.
+The current implementation also infers stop-specific demand from reported occupancy categories, while retaining assumptions about passenger turnover and boarding times.
 The three formula-based families described above contain seven methods adapted from Berrebi et al.~\cite{berrebi2018holding}.
 Two hybrids apply different rules at Illini Union and the other control stop.
 Controllers add holding after boarding, capped at 120 seconds per stop.
@@ -30,32 +31,33 @@ Policy effects use paired differences from the simulated no-holding baseline, ra
 Alongside headway CV, the comparison reports total holding per bus and a random-arrival waiting proxy, $E[h^2]/(2E[h])$~\cite{bellei2010}.
 The proxy estimates waiting from bus spacing, but excludes denied boarding and time spent holding onboard.
 A lower value therefore does not establish a net passenger time saving.
-Assumed demand, approximate departure times, and the absence of shared-route interactions also limit conclusions.
+Demand inferred from broad occupancy categories, approximate departure times, and the absence of shared-route interactions also limit conclusions.
 
 \subsection{Holding strategies in simulation}
 
-% Evidence: output/neural/results.json and output/neural-southbound/results.json;
-% all formula policies, 30 paired evaluation seeds 50000--50029, default scenario.
+% Evidence: output/main-integration/north/results.json and the existing
+% report/figs/holding-summary.tex; 30 paired seeds 42--71, calibration version 6.
 % Formula results do not depend on RL training. Reproduce without a saved model:
 % ./run.sh compare --policies none headway daganzo-pilachowski hybrid-2
-% --direction 0 --replications 30 --seed 50000 --output output/paper-north
+% --direction 0 --replications 30 --seed 42 --output output/paper-north
 % Repeat with direction 1 and a separate output directory for southbound results.
-Northbound results show a trade-off between regularity and holding time.
-Restoring the scheduled gap reduced Illini Union headway CV from 0.374 without holding to 0.258, but added about 122 seconds of holding per bus across control stops.
+The northbound comparison uses the same 30 runs as the report's existing figures and shows a trade-off between regularity and holding time.
+Restoring the scheduled gap reduced Illini Union headway CV from 0.401 without holding to 0.308, but added about 123 seconds of holding per bus across control stops.
 In other words, buses left with more even gaps, while riders already onboard faced additional delay.
 
-Balancing front and rear gaps with the Daganzo--Pilachowski rule produced a CV of 0.315 with about 28 seconds of holding.
-Using the fleet's predicted gaps at Illini Union and balancing adjacent gaps at the other control stop reached 0.263 with about 60 seconds of holding.
+Balancing front and rear gaps with the Daganzo--Pilachowski rule produced a CV of 0.351 with about 26 seconds of holding.
+Using the fleet's predicted gaps at Illini Union and balancing adjacent gaps at the other control stop reached 0.309 with about 61 seconds of holding.
 The hybrid therefore approached the regularity of restoring the scheduled gap with roughly half the holding time.
 Choosing a method requires weighing both outcomes.
 
-% Evidence: output/audit-20261202/benchmark/results.json; arithmetic means of
+% Evidence: output/main-integration/benchmark/results.json; arithmetic means of
 % the three trained-policy evaluation means, not 90 independent trained models.
 % Reproduce: uv run --extra neural python -m sim.benchmark
 % --learners legacy contextual neural --episodes 200 --replications 30
-Across three independently trained neural policies, mean CV reached 0.309 northbound and 0.514 southbound, compared with 0.315 and 0.511 for the two-sided gap rule.
+The supplementary learning benchmark uses 30 separate evaluation runs, with seeds 50000--50029, for each trained policy.
+Across three independently trained neural policies, mean CV reached 0.364 northbound and 0.377 southbound, compared with 0.363 and 0.373 for the two-sided gap rule on those same runs.
 Those results do not establish a consistent advantage from neural control.
 
-Validation selected the stop-aware table's initial spacing rule instead of learned corrections for all three southbound training seeds.
+Validation selected the stop-aware table's initial spacing rule instead of learned corrections for all three training seeds in both directions.
 For those training attempts, learning did not improve the validation cost over the starting rule.
 MTD should therefore evaluate simple gap-based rules further before investing in a more complex learned controller, and collect passenger counts to test the waiting-versus-holding trade-off under measured demand.

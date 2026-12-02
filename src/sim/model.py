@@ -16,8 +16,8 @@ from sim.policies import Context, hold
 @dataclass(frozen=True)
 class Scenario:
     capacity: int = 60
-    demand_per_min: float = 0.6
-    alight_probability: float = 0.2
+    seats: int = 38
+    alight_probability: float = 0.05
     door_s: float = 5
     board_s: float = 2
     alight_s: float = 1
@@ -34,12 +34,12 @@ class Scenario:
             raise ValueError("scenario inputs must be finite and nonnegative")
         if self.capacity < 1 or not isinstance(self.capacity, int):
             raise ValueError("capacity must be a positive integer")
+        if self.seats < 1 or not isinstance(self.seats, int):
+            raise ValueError("seats must be a positive integer")
         if self.alight_probability > 1 or self.alpha > 1:
             raise ValueError("alight probability and alpha must be in [0,1]")
         if self.travel_scale <= 0:
             raise ValueError("travel scale must be positive")
-        if self.board_s * self.demand_per_min * self.demand_scale * 2.5 / 60 >= 1:
-            raise ValueError("dwell arrivals require board_s * peak arrival rate < 1")
 
 
 @dataclass
@@ -59,9 +59,7 @@ class Result:
     def metrics(self, warmup: int = 2) -> dict:
         # Exclude both ends for every method, including the scheduled baseline.
         end = len(self.departures) - 1
-        times = self.departures[warmup:end, self.iu_index]
-        h = np.diff(times)
-        targets = self.target[warmup + 1 : end, self.iu_index]
+        h, targets = self.iu_headways(warmup)
         if len(h) < 2:
             raise ValueError("at least seven departures are required for evaluation")
         mean = float(h.mean())
@@ -73,6 +71,7 @@ class Result:
             "n_headways": len(h),
             "mean_headway_s": mean,
             "cv_h": float(h.std() / mean),
+            "cv2_h": float((h.std() / mean) ** 2),
             "cv_residual": float((h - targets).std() / targets.mean()),
             "bunched_share": float(np.mean(h < 0.25 * targets)),
             "close_share": float(np.mean(h < 0.5 * targets)),
@@ -86,16 +85,23 @@ class Result:
             "boardings": float(self.boards[warmup:end].sum()),
             "end_queue_passengers": float(self.queues[-1].sum()),
             "peak_load": int(self.loads.max()),
-            "route_mean_cv_h": float(
-                np.mean(
-                    [
-                        np.std(np.diff(self.departures[warmup:end, n]))
-                        / np.mean(np.diff(self.departures[warmup:end, n]))
-                        for n in range(1, self.departures.shape[1] - 1)
-                    ]
-                )
-            ),
+            "route_mean_cv_h": float(np.mean(self.stop_cvs(warmup))),
         }
+
+    def stop_cvs(self, warmup: int = 2) -> list[float]:
+        """Headway CV at every interior stop, with the same boundary trimming."""
+        end = len(self.departures) - 1
+        cvs = []
+        for n in range(1, self.departures.shape[1] - 1):
+            h = np.diff(self.departures[warmup:end, n])
+            cvs.append(float(h.std() / h.mean()))
+        return cvs
+
+    def iu_headways(self, warmup: int = 2) -> tuple[np.ndarray, np.ndarray]:
+        """Illini Union headways and their scheduled targets, as used by metrics()."""
+        end = len(self.departures) - 1
+        h = np.diff(self.departures[warmup:end, self.iu_index])
+        return h, self.target[warmup + 1 : end, self.iu_index]
 
 
 class Learner(Protocol):
@@ -153,15 +159,21 @@ def simulate(
         np.asarray(calibration["segment_high_s"]) * s.travel_scale, modes + 0.01
     )
     travel = travel_rng.triangular(lows, modes, highs, (m_count, n_count - 1))
-    offsets = calibration.get("dispatch_offsets_s", [0])
-    dispatch = schedule[:, 0] + dispatch_rng.choice(offsets, m_count)
+    dispatch = schedule[:, 0] + dispatch_offsets(
+        calibration["dispatch"], dispatch_rng, m_count
+    )
     dispatch = np.maximum.accumulate(dispatch + np.arange(m_count) * 1e-6)
     arrival, dep, holds, loads, boards, alights, queues = [
         np.zeros_like(schedule) for _ in range(7)
     ]
     iu = calibration["iu_index"]
-    rates = np.full(n_count, s.demand_per_min * s.demand_scale / 60)
-    rates[iu] *= 2.5  # explicit campus-hub sensitivity assumption, not inferred demand
+    # Stop-specific demand after Bellei & Gkoumas §4, fitted to the observed load profile.
+    rates = (
+        np.asarray(calibration["boarding_per_min"], dtype=float) * s.demand_scale / 60
+    )
+    alight_p = np.asarray(calibration["alight_probability"], dtype=float)
+    if s.board_s * rates.max() >= 1:
+        raise ValueError("dwell arrivals require board_s * peak arrival rate < 1")
     initial_load = min(s.capacity, calibration.get("initial_load", 0))
     # Terminal dispatch is exogenous, as in the paper's boundary condition.
     arrival[:, 0] = dep[:, 0] = dispatch
@@ -182,9 +194,7 @@ def simulate(
             alight = (
                 incoming
                 if n == n_count - 1
-                else binomial_quantile(
-                    uniforms_a[m, n], int(incoming), s.alight_probability
-                )
+                else binomial_quantile(uniforms_a[m, n], int(incoming), alight_p[n])
             )
             duration, boarded, queue = dwell(
                 queue, alight, s.capacity - incoming + alight, rate, s
@@ -266,6 +276,22 @@ def _quantile_from_mode(u, mode, mass, down, up, maximum=None):
         if u <= cumulative:
             return k
     return k
+
+
+def dispatch_offsets(d: dict, rng: np.random.Generator, count: int) -> np.ndarray:
+    """Stationary AR(1) deviations from the timetable at the origin terminal.
+
+    Consecutive departures share lateness (rho), so a late bus tends to be
+    followed by late buses, as observed, instead of independent draws that
+    force alternating short/long headways.
+    """
+    rho, sd = d["rho"], d["sd_s"]
+    eps = rng.standard_normal(count)
+    out = np.empty(count)
+    out[0] = eps[0] * sd
+    for m in range(1, count):
+        out[m] = rho * out[m - 1] + np.sqrt(1 - rho * rho) * sd * eps[m]
+    return d["mean_s"] + out
 
 
 def poisson_quantile(u: float, mean: float) -> int:
