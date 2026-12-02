@@ -57,13 +57,18 @@ def compare(
     seeds: list[int],
     controls: tuple[int, ...],
     q_table=None,
+    learner_factory=None,
 ) -> tuple[dict, dict]:
     rows, examples = [], {}
     for policy in policies:
         for seed in seeds:
-            learner = (
-                QPolicy(scenario.max_hold_s, table=q_table) if policy == "rl" else None
-            )
+            learner = None
+            if policy == "rl":
+                learner = (
+                    learner_factory()
+                    if learner_factory
+                    else QPolicy(scenario.max_hold_s, table=q_table)
+                )
             result = simulate(calibration, scenario, policy, seed, controls, learner)
             rows.append(result.metrics())
             if seed == seeds[0]:

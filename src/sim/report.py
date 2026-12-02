@@ -61,11 +61,12 @@ def write_report(output: Path, report: dict, examples: dict, training: dict | No
     summary = report["summary"]
     observed = report["observed"]
     table_rows = []
+    labels = {**POLICIES, **report.get("policy_labels", {})}
     for row in summary:
         delta = row["paired_delta_random_arrival_wait_s"]
         ci = "n/a" if delta["ci95"] is None else f"± {delta['ci95']:.1f}"
         table_rows.append(
-            f"<tr><td>{html.escape(POLICIES[row['policy']])}</td>"
+            f"<tr><td>{html.escape(labels[row['policy']])}</td>"
             f"<td>{row['cv_h']['mean']:.3f}</td><td>{row['route_mean_cv_h']['mean']:.3f}</td><td>{row['bunched_share']['mean']:.1%}</td>"
             f"<td>{row['mean_hold_s_per_bus']['mean']:.1f}</td>"
             f"<td>{row['random_arrival_wait_s']['mean']:.1f}</td>"
@@ -87,6 +88,10 @@ def write_report(output: Path, report: dict, examples: dict, training: dict | No
         ("Travel time scale", scenario["travel_scale"]),
         ("Hold limit, seconds", scenario["max_hold_s"]),
     ]
+    if report.get("learner"):
+        settings.append(("Learner", report["learner"]))
+    if training and "selected_episode" in training:
+        settings.append(("Selected training episode", training["selected_episode"]))
     settings_rows = "".join(
         f"<tr><td>{label}</td><td>{html.escape(str(value))}</td></tr>"
         for label, value in settings
@@ -100,7 +105,9 @@ def write_report(output: Path, report: dict, examples: dict, training: dict | No
             + "</details>"
         )
     values = {
-        "playback": render_playback(c, examples),
+        "playback": render_playback(
+            c, examples, report.get("policy_labels"), report.get("policy_descriptions")
+        ),
         "plotly_js": get_plotlyjs(),
         "direction_name": "Northbound" if c["direction"] == "0" else "Southbound",
         "observed_cv": f"{observed['cv_h']:.3f}",

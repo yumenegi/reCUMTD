@@ -61,9 +61,15 @@ def parser():
         sub.add_argument(
             "--rl-model",
             type=Path,
-            help="default output/rl-policy.json; trained automatically if absent",
+            help="saved model path; defaults to a separate file for each learner",
         )
         sub.add_argument("--episodes", type=positive_int, default=200)
+        sub.add_argument(
+            "--learner",
+            choices=tuple(learning.MODEL_KINDS),
+            default="legacy",
+            help="original Q-table (default), stop-aware table, or optional CPU neural policy",
+        )
         sub.add_argument("--seed", type=int, default=42)
         for field in fields(Scenario):
             sub.add_argument(
@@ -151,7 +157,12 @@ def main():
             flush=True,
         )
         controls = control_points(c, args.controls)
-        path = args.rl_model or args.output / "rl-policy.json"
+        model_name = {
+            "legacy": "rl-policy.json",
+            "contextual": "rl-contextual.json",
+            "neural": "rl-neural.json",
+        }[args.learner]
+        path = args.rl_model or args.output / model_name
         model = None
         policies = (
             list(POLICIES)
@@ -166,27 +177,71 @@ def main():
             raise ValueError("hybrid policies require Illini Union in --controls")
         if args.command == "train" or ("rl" in policies and not path.exists()):
             print(
-                f"Training tabular holding policy: {args.episodes} episodes…",
+                f"Training {args.learner} holding policy: {args.episodes} episodes…",
                 flush=True,
             )
             model = learning.train(
-                c, scenario, controls, path, args.episodes, args.seed
+                c, scenario, controls, path, args.episodes, args.seed, args.learner
             )
             print(f"Saved: {path}", flush=True)
+            if "selected_episode" in model:
+                print(
+                    f"Validation selected episode {model['selected_episode']}",
+                    flush=True,
+                )
+                if model["selected_episode"] == 0:
+                    initial = (
+                        "untrained network"
+                        if args.learner == "neural"
+                        else "analytical prior"
+                    )
+                    print(
+                        f"Selected the {initial}; learned updates did not improve validation cost.",
+                        flush=True,
+                    )
         if args.command == "train":
             print(f"Finished in {time.perf_counter() - started:.2f}s")
             return
         seeds = [args.seed + i for i in range(args.replications)]
-        table = None
+        learner_factory = None
         if "rl" in policies:
-            agent, model = learning.load(path, c, scenario, controls, seeds)
-            table = agent.q
+            agent, model = learning.load(
+                path, c, scenario, controls, seeds, args.learner
+            )
+            learner_factory = agent.evaluation_copy
         print(
             f"Evaluating {len(policies)} policies × {len(seeds)} paired replications…",
             flush=True,
         )
         evaluation_start = time.perf_counter()
-        report, examples = compare(c, scenario, policies, seeds, controls, table)
+        report, examples = compare(
+            c, scenario, policies, seeds, controls, learner_factory=learner_factory
+        )
+        report["learner"] = args.learner if "rl" in policies else None
+        if model:
+            label = "Learned holding (original Q-table)"
+            if args.learner == "contextual":
+                label = "Learned holding (stop-aware)"
+                if model.get("selected_episode") == 0:
+                    label = "Spacing prior (learning not selected)"
+            elif args.learner == "neural":
+                label = "Neural holding"
+                if model.get("selected_episode") == 0:
+                    label = "Untrained neural policy (learning not selected)"
+            report["policy_labels"] = {"rl": label}
+            if args.learner == "contextual":
+                description = "Use stop, time, load and gaps to choose a hold; unseen states use a spacing-cost rule."
+                if model.get("selected_episode") == 0:
+                    description = "Balance predicted gaps against onboard holding cost. Learned corrections were not selected."
+                report["policy_descriptions"] = {"rl": description}
+            elif args.learner == "neural":
+                report["policy_descriptions"] = {
+                    "rl": "A small neural network chooses a hold from gaps, load, stop, time and timetable information."
+                }
+                if model.get("selected_episode") == 0:
+                    report["policy_descriptions"]["rl"] = (
+                        "Validation selected the initial network; training did not improve its selection cost."
+                    )
         report["runtime"] = {
             "evaluation_s": time.perf_counter() - evaluation_start,
             "calibration_and_training_s": evaluation_start - started,
@@ -202,8 +257,12 @@ def main():
             "plotly": version("plotly"),
         }
         report["rl_training"] = (
-            {k: v for k, v in model.items() if k != "q"} if model else None
+            {k: v for k, v in model.items() if k not in {"q", "weights"}}
+            if model
+            else None
         )
+        if args.learner == "neural" and model:
+            report["software"]["torch"] = version("torch")
         write_report(args.output, report, examples, model)
         print(f"{'Policy':25} {'CV':>7} {'Bunched':>9} {'Hold/bus':>10} {'Wait Δ':>9}")
         for row in report["summary"]:

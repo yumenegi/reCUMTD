@@ -5,6 +5,7 @@ Stops are processed upstream to downstream, buses in dispatch order.
 """
 
 from dataclasses import asdict, dataclass
+from math import exp, lgamma, log, log1p
 from typing import Protocol
 
 import numpy as np
@@ -220,6 +221,7 @@ def simulate(
                     round(load),
                     s.capacity,
                     m,
+                    n,
                 )
                 seconds = (
                     learner.choose(context)
@@ -241,12 +243,40 @@ def simulate(
     )
 
 
+def _quantile_from_mode(u, mode, mass, down, up, maximum=None):
+    """Stable inverse CDF when the probability at zero underflows."""
+    if u <= 0:
+        return 0
+    lower = [(mode, mass)]
+    k, p = mode, mass
+    while k > 0 and p > 0:
+        p *= down(k)
+        k -= 1
+        lower.append((k, p))
+    cumulative = 0.0
+    for k, p in reversed(lower):
+        cumulative += p
+        if u <= cumulative:
+            return k
+    k, p = mode, mass
+    while p > 0 and (maximum is None or k < maximum):
+        p *= up(k)
+        k += 1
+        cumulative += p
+        if u <= cumulative:
+            return k
+    return k
+
+
 def poisson_quantile(u: float, mean: float) -> int:
     if mean <= 0:
         return 0
-    if mean > 500:  # guard underflow in unusually disrupted scenarios
-        # Exact inverse using a fresh deterministic generator indexed by u.
-        return int(np.random.default_rng(int(u * 2**53)).poisson(mean))
+    if mean > 500:
+        mode = int(mean)
+        mass = exp(-mean + mode * log(mean) - lgamma(mode + 1))
+        return _quantile_from_mode(
+            u, mode, mass, lambda k: k / mean, lambda k: mean / (k + 1)
+        )
     probability = float(np.exp(-mean))
     cumulative = probability
     k = 0
@@ -263,6 +293,23 @@ def binomial_quantile(u: float, count: int, probability: float) -> int:
     if probability == 1:
         return count
     mass = (1 - probability) ** count
+    if mass == 0:
+        mode = int((count + 1) * probability)
+        mass = exp(
+            lgamma(count + 1)
+            - lgamma(mode + 1)
+            - lgamma(count - mode + 1)
+            + mode * log(probability)
+            + (count - mode) * log1p(-probability)
+        )
+        return _quantile_from_mode(
+            u,
+            mode,
+            mass,
+            lambda k: k * (1 - probability) / ((count - k + 1) * probability),
+            lambda k: (count - k) * probability / ((k + 1) * (1 - probability)),
+            count,
+        )
     cumulative = mass
     k = 0
     while u > cumulative and k < count:

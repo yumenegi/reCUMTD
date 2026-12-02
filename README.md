@@ -28,6 +28,20 @@ uv run sim compare --demand-scale 1.5 --max-hold-s 90 --output output/high-deman
 uv run sim train --episodes 1000 --output output/trained
 uv run sim compare --output output/trained --replications 100
 
+# Experimental stop-aware learner; original learner remains the default.
+uv run sim train --learner contextual --episodes 500 --output output/contextual
+uv run sim compare --learner contextual --output output/contextual --replications 100 --open
+
+# Small optional CPU neural policy; run.sh automatically enables the neural extra.
+./run.sh compare --learner neural --episodes 200 --output output/neural --open
+# Equivalent uv invocation:
+uv run --extra neural sim compare --learner neural --output output/neural --open
+
+# Compare both learners over three training seeds and both directions.
+uv run python -m sim.benchmark --episodes 500 --replications 50
+# Include the neural learner in the same multi-seed benchmark:
+uv run --extra neural python -m sim.benchmark --learners legacy contextual neural --episodes 200 --replications 30
+
 uv run sim methods
 uv run sim compare --help
 uv run pytest
@@ -38,6 +52,10 @@ The initial calibrated case is **weekday daytime 13 Silver**, either direction, 
 
 The comparison includes the seven closed-form methods in Berrebi et al.: naive schedule, naive headway, Daganzo, Xuan, Bartholdi–Eisenstein, Daganzo–Pilachowski, and Berrebi; both hybrid combinations; and a trainable tabular Q-learning holding policy. The **observed GTFS-RT baseline** and **simulated no-control baseline** have different roles: observations describe existing service, while policy effects use paired simulations with the same indexed random inputs. GTFS also supplies the scheduled headway target.
 
+`--learner legacy` retains the original Q-table. `--learner contextual` adds stop/time context, varied demand and travel during training, downstream spacing feedback, and checkpoint selection on separate validation seeds. It saves `rl-contextual.json` separately from the original `rl-policy.json`. Missing models train automatically; existing compatible models are reused. Training starts fresh when explicitly requested. If learned updates fail validation, the contextual learner selects its analytical starting rule and the report says **Spacing prior (learning not selected)**. The selection cost is a waiting/holding proxy, not measured total passenger journey time.
+
+`--learner neural` uses an experimental CPU Double DQN with continuous observations and a small 8→64→64→6 network (5,126 parameters). PyTorch is optional: ordinary commands neither require nor import it. The first neural run installs the extra; subsequent runs reuse the saved `rl-neural.json`. Models store plain JSON weights, architecture, seeds and validation results. Neural checkpoint zero is an untrained network, not an analytical rule, and is labeled accordingly if selected. Neither neural nor tabular training guarantees an improvement over the formula-based baselines.
+
 The engine follows Bellei–Gkoumas' capacity-constrained, non-overtaking recurrence, triangular running times, Poisson arrivals, binomial alighting and arrivals during dwell. This is a calibrated research framework with explicit assumptions, not a validated prediction of MTD policy benefits. Passenger demand is assumed; predictions are simple causal estimates; RL is a holding-only prototype, **not** a replication of Rodriguez's deep multi-agent holding-and-stop-skipping system. See [model details and method coverage](docs/simulator.md).
 
 | Module | Responsibility |
@@ -47,6 +65,10 @@ The engine follows Bellei–Gkoumas' capacity-constrained, non-overtaking recurr
 | `sim/model.py` | Line dynamics and passenger accounting |
 | `sim/policies.py` | Closed-form holding rules and hybrids |
 | `sim/learning.py` | Q-learning, model persistence and compatibility checks |
+| `sim/contextual.py` | Stop-aware experimental learner, randomization and validation |
+| `sim/neural.py` | Optional CPU Double DQN, replay and target network |
+| `sim/training.py` | Shared training variations, seed isolation and validation selection |
+| `sim/benchmark.py` | Multi-seed comparison against the original learner and analytical prior |
 | `sim/experiment.py` | Paired replications, metrics and confidence intervals |
 | `sim/charts.py` | Interactive chart construction |
 | `sim/report.py`, `sim/templates/` | CSV/JSON exports and offline page layout |
