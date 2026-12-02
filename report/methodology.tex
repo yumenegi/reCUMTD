@@ -21,16 +21,15 @@ The coefficients $a_0$, $a_1$, and $a_2$ represent fixed time at the stop (overh
 
 The number of passengers arriving between the preceding bus's departure and the current bus's arrival are drawn from a Poisson distribution with mean equal to the product of the passenger arrival rate and the interval.
 Passenger arrivals during dwell time are directly estimated using the average arrival rate; this accounts for the additional boarding time these passengers cause, and the further arrivals during that time.
-On the other hand, passengers alighting at nonterminal stops are drawn from a Binomial distribution using a single assumed probability;
-all remaining passengers alight at the terminal stop.
+Passengers alighting at nonterminal stops are drawn from a Binomial distribution using a stop-specific probability, and all passengers alight at the terminal stop.
 
-The recorded MTD vehicle-position data provides approximate travel-time estimates and dispatch headways relative to the GTFS schedule.
-These quantities are used to calibrate the paper's triangular travel-time approximation and perturb scheduled dispatch times.
-Due to lack of recorded passenger data, however, passenger arrival rates, alighting probability, and their corresponding coefficients $a_0$, $a_1$, and $a_2$ are assumed, along with the minimum separation between successive buses.
+MTD vehicle-position data was recorded from 8:00 to 17:00 on November 12 and 13, 2026.
+This data is used to calibrate the paper's triangular travel-time approximation and perturb scheduled dispatch times.
+Due to lack of data, however, the minimum alighting share, dwell coefficients $a_0$, $a_1$, and $a_2$, and minimum separation between successive buses are assumed.
 
 \subsection{Control Methods}
 
-Four families of control methods are compared to the no-holding baseline simulation:
+Four families of control methods are compared to the no-holding baseline simulation.
 
 Schedule-based holding methods delay an early bus toward its scheduled departure.
 Headway-based holding methods delay a bus when the time since its predecessor's departure is shorter than a target headway.
@@ -44,13 +43,18 @@ Buses share a policy that uses headway and onboard passenger information to choo
 
 Each control method is compared to the no-holding baseline over 30 simulation runs.
 The same random inputs are used across all methods in each run, so as to keep the comparison fair.
-The learning-based method's policy is trained for 200 episodes; to prevent overfitting, training and evaluating runs use different seeds.
+The learning-based method trains for 200 episodes by default and is evaluated on runs with different seeds to avoid overfitting.
 
-The primary metric is the variation in departure headways at the Illini Union stop, expressed as the standard deviation divided by the mean (CV).
+The primary metric is the squared coefficient of variation ($\mathrm{CV}^2$) of departure headways at Illini Union, calculated by squaring the ratio of the standard deviation to the mean in each run.
 Smaller values indicate more regular service.
-Bunching is defined as a headway below 25\% of the scheduled headway;
-small and large gaps are also reported using thresholds of 50\% and 150\%, respectively.
+Bunching is defined as a headway below 25\% of the scheduled headway, with small and large gaps using thresholds of 50\% and 150\%, respectively.
 Headway statistics exclude the first two buses and the last bus to reduce the effects of starting and ending the simulation.
-Results are averaged across runs, with approximate 95\% confidence intervals to show variation between runs.
+Results are averaged across runs, with approximate 95\% confidence intervals based on simulation variability.
 
-% TODO: what do we plot?
+% TODO: this is GPT. Verify/rewrite it.
+% The figures compare $\mathrm{CV}^2$, off-target headways, estimated changes in passenger wait relative to no holding, and holding time per trip.
+% Estimated waits assume passengers arrive at random and exclude extra waiting when a full bus passes them by.
+% Plotting $\mathrm{CV}^2$ against holding time shows how much holding each method uses and how evenly its buses are spaced.
+% Plots of $\mathrm{CV}^2$ by stop show where spacing changes along the route, and bus trajectories illustrate these changes in one run.
+% The simulated no-holding case is also compared with observed headways from the same days used for calibration.
+TODO: something about the figures.
