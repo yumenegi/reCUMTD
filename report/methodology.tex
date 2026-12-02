@@ -35,32 +35,22 @@ Four families of control methods are compared to the no-holding baseline simulat
 Schedule-based holding methods delay an early bus toward its scheduled departure.
 Headway-based holding methods delay a bus when the time since its predecessor's departure is shorter than a target headway.
 Prediction-based holding methods delay a bus based on estimates for subsequent buses' arrival times.
-The implementations of these three families adapt methods found in Berrebi et al.~\cite{berrebi2018holding}
+The implementations of these three families adapt methods found in Berrebi et al.~\cite{berrebi2018holding}.
 
-The learning-based approach is inspired by the reinforcement learning framework of Rodriguez et al.~\cite{rodriguez2023}
-and uses tabular Q-learning for holding-only control.
+The learning-based approach is inspired by the reinforcement learning framework of Rodriguez et al.~\cite{rodriguez2023}\ and uses tabular Q-learning for holding-only control.
 Buses share a policy that uses headway and onboard passenger information to choose how long to delay a bus.
 
 \subsection{Evaluating results}
 
-% TODO: unreviewed slop from here on out.
+Each control method is compared to the no-holding baseline over 30 simulation runs.
+The same random inputs are used across all methods in each run, so as to keep the comparison fair.
+The learning-based method's policy is trained for 200 episodes; to prevent overfitting, training and evaluating runs use different seeds.
 
-The evaluation procedure uses paired Monte Carlo replications, with 30 replications per policy by default.
-Each policy receives the same indexed random inputs for travel, dispatch, passenger arrivals, and alighting within a replication.
-Realized passenger counts can still differ because policies change the intervals over which passengers arrive.
-The learner trains for 200 episodes by default and is evaluated greedily using seeds separate from training.
+The primary metric is the variation in departure headways at the Illini Union stop, expressed as the standard deviation divided by the mean (CV).
+Smaller values indicate more regular service.
+Bunching is defined as a headway below 25\% of the scheduled headway;
+small and large gaps are also reported using thresholds of 50\% and 150\%, respectively.
+Headway statistics exclude the first two buses and the last bus to reduce the effects of starting and ending the simulation.
+Results are averaged across runs, with approximate 95\% confidence intervals to show variation between runs.
 
-The main outcome is the coefficient of variation of departure headways at Illini Union, $\operatorname{std}(h)/\operatorname{mean}(h)$.
-Bunching is defined as a headway below 25\% of its scheduled value; close spacing and large gaps are also reported using thresholds of 50\% and 150\%, respectively.
-Headway statistics exclude the first two buses and the last bus to reduce finite-horizon boundary effects.
-Additional metrics include mean total holding per bus, onboard holding passenger-seconds, end queues, peak load, and mean headway variation across interior stops.
-The random-arrival waiting-time proxy is $E[h^2]/(2E[h])$; it excludes denied boarding and is not a measured passenger waiting time.
-
-Policy effects are measured relative to no holding within each evaluation seed.
-Means and approximate 95\% confidence intervals use the variation across replications, with interval half-width $1.96$ times the standard error.
-These intervals quantify simulation sampling variability, not uncertainty in calibration, demand assumptions, or model structure.
-Observed headways describe existing service, which may already include operator control, and are kept separate from the simulated no-holding comparator.
-
-Outputs record snapshot and GTFS provenance, retained dates, scenario settings, and random seeds.
-Visualizations include headway distributions, the trade-off between holding and headway variation, example bus trajectories, and training rewards.
-Example trajectories and simulated distribution plots use the first evaluation seed; aggregate comparisons use all replications.
+% TODO: what do we plot?
