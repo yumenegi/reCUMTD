@@ -4,6 +4,7 @@ import bisect
 import hashlib
 import json
 from collections import defaultdict
+from contextlib import closing
 from datetime import date, datetime, time
 from itertools import pairwise
 from pathlib import Path
@@ -129,8 +130,10 @@ def calibration(
     cache = data.ROOT / "output" / "cache" / f"calibration-{key}.json"
     if cache.exists() and not refresh:
         return json.loads(cache.read_text())
-    with data.connect(snapshot) as conn:
+    with closing(data.connect(snapshot)) as conn:
         versions = data.gtfs_versions(conn)
+        if not versions:
+            raise ValueError("snapshot has no GTFS versions")
         latest = gtfs.load(versions[-1][1], ("13", "130"))
         patterns = {d: latest.main_pattern("SILVER", d) for d in ("0", "1")}
         pattern = patterns[direction]
@@ -401,7 +404,7 @@ def calibration(
             "Predictions use causal last-known departures and scheduled remaining time, not future simulated travel draws.",
             "Berrebi uses point predictions (degenerate distributions), without the paper's particle filter.",
             "Random-arrival wait is E[h²]/(2E[h]); it excludes capacity denial and is not measured passenger waiting time.",
-            "RL is a tabular holding prototype, not Rodriguez's deep multi-agent holding-and-skipping method.",
+            "Learning-based options are tabular holding and optional Double DQN prototypes, not a reproduction of Rodriguez's cooperative holding-and-skipping method.",
         ],
     }
     cache.parent.mkdir(parents=True, exist_ok=True)

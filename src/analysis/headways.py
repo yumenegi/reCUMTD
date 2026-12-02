@@ -4,6 +4,7 @@ from collections import defaultdict
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import date
+from itertools import pairwise
 
 from analysis.passages import Passage
 
@@ -45,7 +46,7 @@ def pair(passages: Iterable[Passage], schedule_for: Callable[[date, str], list[i
     for (day, stop), ps in by_stop.items():
         ps.sort(key=lambda p: p.t)
         schedule = schedule_for(day, stop)
-        for lead, follow in zip(ps, ps[1:]):
+        for lead, follow in pairwise(ps):
             if lead.vehicle_id == follow.vehicle_id:
                 continue
             observed = follow.t - lead.t

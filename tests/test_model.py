@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from sim.model import Scenario, dwell, simulate
+from sim.model import Scenario, binomial_quantile, dwell, poisson_quantile, simulate
 from sim.policies import POLICIES
 
 
@@ -67,6 +67,17 @@ def test_regular_headways_have_half_headway_wait(line):
 def test_invalid_scenarios_fail_early(kwargs):
     with pytest.raises(ValueError):
         Scenario(**kwargs)
+
+
+def test_large_distribution_quantiles_do_not_underflow_or_randomize():
+    assert binomial_quantile(0.5, 2000, 0.5) == 1000
+    assert binomial_quantile(0, 2000, 0.5) == 0
+    uniforms = np.linspace(0.001, 0.999, 100)
+    poisson = [poisson_quantile(u, 1000) for u in uniforms]
+    binomial = [binomial_quantile(u, 2000, 0.5) for u in uniforms]
+    assert poisson == sorted(poisson)
+    assert binomial == sorted(binomial)
+    assert poisson_quantile(0.5, 1000) == 1000
 
 
 def test_excessive_demand_fails_before_simulating(line):

@@ -75,6 +75,17 @@ def build_charts(report: dict, examples: dict, training: dict | None):
     c = report["calibration"]
     summary = report["summary"]
     labels = [SHORT_NAMES[r["policy"]] for r in summary]
+    names = {**POLICIES, **report.get("policy_labels", {})}
+    for i, row in enumerate(summary):
+        if (
+            row["policy"] == "rl"
+            and (report.get("rl_training") or {}).get("selected_episode") == 0
+        ):
+            labels[i] = (
+                "Untrained network"
+                if report.get("learner") == "neural"
+                else "Spacing prior"
+            )
     tradeoff = go.Figure()
     for i, row in enumerate(summary):
         x, y = row["mean_hold_s_per_bus"], row["cv_h"]
@@ -146,7 +157,7 @@ def build_charts(report: dict, examples: dict, training: dict | None):
                     showlegend=False,
                     visible=i == 0,
                     hovertemplate="Local hour %{x:.2f}<br>Stop index %{y}<extra>"
-                    + POLICIES[policy]
+                    + names[policy]
                     + "</extra>",
                 )
             )
@@ -154,7 +165,7 @@ def build_charts(report: dict, examples: dict, training: dict | None):
     for i, policy in enumerate(examples):
         buttons.append(
             {
-                "label": POLICIES[policy],
+                "label": names[policy],
                 "method": "update",
                 "args": [
                     {
@@ -174,12 +185,30 @@ def build_charts(report: dict, examples: dict, training: dict | None):
     )
     training_html = ""
     if training:
-        fig = go.Figure(
-            go.Scatter(y=training["rewards"], mode="lines", line_color="#ba5635")
-        )
-        fig.update_xaxes(title="Training episode (separate seeds from evaluation)")
-        fig.update_yaxes(title="Episode reward")
-        training_html = "<section>" + chart(fig, "Training history") + "</section>"
+        if training.get("validation"):
+            fig = go.Figure(
+                go.Scatter(
+                    x=[x["episode"] for x in training["validation"]],
+                    y=[x["cost_index_s"] for x in training["validation"]],
+                    mode="lines+markers",
+                    line_color="#333333",
+                )
+            )
+            fig.add_vline(
+                x=training["selected_episode"],
+                line_dash="dash",
+                annotation_text="selected",
+            )
+            fig.update_yaxes(title="Waiting + onboard holding cost index (s)")
+            title = "Validation cost"
+        else:
+            fig = go.Figure(
+                go.Scatter(y=training["rewards"], mode="lines", line_color="#ba5635")
+            )
+            fig.update_yaxes(title="Episode reward")
+            title = "Training history"
+        fig.update_xaxes(title="Training episode")
+        training_html = "<section>" + chart(fig, title) + "</section>"
     return {
         "tradeoff_chart": chart(tradeoff, "Regularity and holding"),
         "histogram_chart": chart(hist, "Headway distribution"),

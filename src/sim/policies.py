@@ -48,6 +48,7 @@ class Context:
     load: int = 0
     capacity: int = 60
     vehicle_index: int = 0
+    stop_index: int = 0
 
     @property
     def forward(self):
@@ -59,6 +60,8 @@ class Context:
 
 
 def hold(policy: str, c: Context, alpha: float, beta: float, cap: float) -> float:
+    if policy not in POLICIES or policy == "rl":
+        raise ValueError(f"unknown formula policy: {policy}")
     if policy == "hybrid-1":
         policy = "bartholdi" if c.main_control else "daganzo-pilachowski"
     elif policy == "hybrid-2":

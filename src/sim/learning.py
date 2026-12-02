@@ -1,28 +1,57 @@
-"""Small reproducible Q-learning baseline for holding only.
-
-Shared table across vehicles; headway/load state, bounded holding actions,
-discounted temporal-difference updates. This is NOT a deep-RL replication.
-"""
+"""Train, load and persist tabular and optional neural holding policies."""
 
 import hashlib
 import json
 from dataclasses import asdict
 from pathlib import Path
+from typing import Protocol
 
 import numpy as np
 
+from sim.contextual import KIND, ContextualPolicy, train_contextual
 from sim.model import Scenario, simulate
 from sim.policies import Context
+from sim.seeds import SEED_RECIPE, split_seeds
+
+MODEL_KINDS = {
+    "legacy": "tabular-q-holding-v2",
+    "contextual": KIND,
+    "neural": "double-dqn-holding-v1",
+}
+
+
+class TrainedPolicy(Protocol):
+    def choose(self, c: Context) -> float: ...
+    def feedback(self, c: Context, seconds: float) -> None: ...
+    def evaluation_copy(self) -> TrainedPolicy: ...
+
+
+def neural_module():
+    try:
+        from sim import neural
+    except ModuleNotFoundError as error:
+        if error.name == "torch":
+            raise ValueError(
+                "Neural training needs PyTorch. Use ./run.sh with --learner neural, or uv run --extra neural sim …"
+            ) from error
+        raise
+    return neural
 
 
 def fingerprint(
-    calibration: dict, scenario: Scenario, controls: tuple[int, ...]
+    calibration: dict,
+    scenario: Scenario,
+    controls: tuple[int, ...],
+    learner: str = "legacy",
 ) -> str:
+    if learner not in MODEL_KINDS:
+        raise ValueError("unknown learner")
     payload = {
         "calibration": calibration["signature"],
         "scenario": asdict(scenario),
         "controls": controls,
-        "model_version": 2,
+        "model_version": 2 if learner == "legacy" else MODEL_KINDS[learner],
+        "seed_recipe": SEED_RECIPE,
     }
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
 
@@ -84,6 +113,9 @@ class QPolicy:
                 self.q[state][action] += 0.15 * (reward - self.q[state][action])
         self.pending.clear()
 
+    def evaluation_copy(self):
+        return QPolicy(self.actions[-1], table=self.q)
+
 
 def train(
     calibration: dict,
@@ -92,12 +124,32 @@ def train(
     path: Path,
     episodes: int,
     seed: int,
+    learner: str = "legacy",
 ) -> dict:
     if episodes < 1:
         raise ValueError("episodes must be positive")
+    if learner not in MODEL_KINDS:
+        raise ValueError("unknown learner")
+    if learner != "legacy":
+        trainer = (
+            train_contextual
+            if learner == "contextual"
+            else neural_module().train_neural
+        )
+        model = trainer(
+            calibration,
+            scenario,
+            controls,
+            episodes,
+            seed,
+            fingerprint(calibration, scenario, controls, learner),
+        )
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(model, indent=2))
+        return model
     agent = QPolicy(scenario.max_hold_s, seed)
     rewards = []
-    seeds = [1_000_000 + seed + i for i in range(episodes)]
+    seeds, _ = split_seeds(seed, episodes)
     for episode, env_seed in enumerate(seeds):
         agent.epsilon = max(0.05, 0.9 * (1 - episode / episodes))
         agent.training = True
@@ -112,6 +164,7 @@ def train(
         "training_seeds": seeds,
         "episodes": episodes,
         "seed": seed,
+        "seed_recipe": SEED_RECIPE,
         "rewards": rewards,
         "actions_s": agent.actions.tolist(),
         "q": agent.q.tolist(),
@@ -129,14 +182,27 @@ def load(
     scenario: Scenario,
     controls: tuple[int, ...],
     evaluation_seeds: list[int],
-) -> tuple[QPolicy, dict]:
+    learner: str = "legacy",
+) -> tuple[TrainedPolicy, dict]:
     model = json.loads(path.read_text())
-    if model.get("fingerprint") != fingerprint(calibration, scenario, controls):
+    expected_kind = MODEL_KINDS.get(learner)
+    if model.get("kind") != expected_kind or model.get("fingerprint") != fingerprint(
+        calibration, scenario, controls, learner
+    ):
         raise ValueError(
-            "RL model uses a different calibration/scenario/control points; retrain with sim train"
+            "RL model uses different calibration, scenario, control points, or learner/training recipe; retrain with sim train"
         )
-    if set(evaluation_seeds) & set(model["training_seeds"]):
+    if set(evaluation_seeds) & (
+        set(model["training_seeds"]) | set(model.get("validation_seeds", []))
+    ):
         raise ValueError(
-            "training and evaluation seeds overlap; choose a different --seed"
+            "training/validation and evaluation seeds overlap; choose a different --seed"
         )
-    return QPolicy(scenario.max_hold_s, table=model["q"]), model
+    if learner == "neural":
+        if model.get("architecture") != [8, 64, 64, 6]:
+            raise ValueError("unsupported neural architecture")
+        return neural_module().NeuralPolicy(
+            scenario.max_hold_s, len(calibration["stop_ids"]), weights=model["weights"]
+        ), model
+    cls = QPolicy if learner == "legacy" else ContextualPolicy
+    return cls(scenario.max_hold_s, table=model["q"]), model

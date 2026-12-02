@@ -42,3 +42,8 @@ def test_caps_and_finite_horizon():
     assert hold("headway", c, 0.5, 0.05, 120) == 120
     assert hold("schedule", Context(1000, 600, 900, 600), 0.5, 0.05, 120) == 0
     assert hold("berrebi", Context(1000, 600, 1100, 600), 0.5, 0.05, 120) == 0
+
+
+def test_unknown_policy_is_rejected_even_without_a_predecessor():
+    with pytest.raises(ValueError, match="unknown"):
+        hold("not-a-policy", Context(1000, None, 1100, 600), 0.5, 0.05, 120)
