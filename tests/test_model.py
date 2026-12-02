@@ -44,8 +44,8 @@ def test_dwell_capacity_cases_and_queue_mass_balance(queue, residual):
 
 
 def test_regular_headways_have_half_headway_wait(line):
-    s = Scenario(demand_per_min=0, door_s=0, alight_s=0, board_s=0)
-    line["dispatch_offsets_s"] = [0]
+    s = Scenario(demand_scale=0, door_s=0, alight_s=0, board_s=0)
+    line["dispatch"] = {"mean_s": 0, "sd_s": 0, "rho": 0}
     line["segment_low_s"] = line["segment_high_s"] = line["segment_mode_s"]
     r = simulate(line, s, "none", 4, (2,))
     # Degenerate triangular distributions are widened by 0.01s by the engine.
@@ -60,10 +60,25 @@ def test_regular_headways_have_half_headway_wait(line):
         {"demand_scale": -1},
         {"alpha": 2},
         {"travel_scale": 0},
-        {"demand_per_min": 100},
+        {"seats": 0},
         {"max_hold_s": float("nan")},
     ],
 )
 def test_invalid_scenarios_fail_early(kwargs):
     with pytest.raises(ValueError):
         Scenario(**kwargs)
+
+
+def test_excessive_demand_fails_before_simulating(line):
+    with pytest.raises(ValueError):
+        simulate(line, Scenario(demand_scale=100), "none", 1, (2,))
+
+
+def test_dispatch_offsets_are_stationary_and_correlated():
+    from sim.model import dispatch_offsets
+
+    rng = np.random.default_rng(0)
+    x = dispatch_offsets({"mean_s": 20, "sd_s": 100, "rho": 0.6}, rng, 200_000)
+    assert x.mean() == pytest.approx(20, abs=2)
+    assert x.std() == pytest.approx(100, rel=0.02)
+    assert np.corrcoef(x[:-1], x[1:])[0, 1] == pytest.approx(0.6, abs=0.01)

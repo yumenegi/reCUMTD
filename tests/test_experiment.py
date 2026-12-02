@@ -60,3 +60,61 @@ def test_offline_report_and_machine_readable_exports(line, tmp_path):
     assert "<canvas" not in playback
     assert 'id="bus-strip"' in playback
     assert 'id="bus-time"' in playback
+
+
+def test_print_figures_from_exports(line, tmp_path):
+    from sim.figures import build
+
+    line.update(
+        {
+            "observed": [{"observed_s": 540, "scheduled_s": 600, "ratio": 0.9}] * 10,
+            "direction": "0",
+            "snapshot_latest_local": "2026-11-16T16:23:58-06:00",
+            "stop_names": ["A", "B", "Illini Union (South)", "D", "E", "F"],
+            "kept_days": ["2026-11-12"],
+            "days": [],
+            "assumptions": [],
+            "schedule_fallback_stops": [],
+            "poll_gap_excluded_headways": 0,
+            "dataset_commit": "fixture",
+            "snapshot_sha256": "fixture",
+            "observed_profile": [
+                {"stop_index": n, "stop_id": stop, "n": 40, "cv_h": 0.3, "cv2_h": 0.09}
+                for n, stop in enumerate(["B", "IU:1", "D", "E"], 1)
+            ],
+            "observed_feedback": {"slope": 0.0, "ci95": 0.004, "n": 100},
+        }
+    )
+    report, examples = compare(
+        line, Scenario(), ["none", "headway", "berrebi"], [12, 13], (2, 3)
+    )
+    assert len(report["validation"]["profile"]) == 4
+    assert report["validation"]["cv2_rmse"] >= 0
+    report["source_sha256"] = "fixture"
+    rows = report["replications"]
+    assert all(r["cv2_h"] == pytest.approx(r["cv_h"] ** 2) for r in rows)
+    assert len(report["route_cv"]) == 3 * 2 * 4
+    write_report(tmp_path, report, examples, None)
+    assert "iu_headways" not in json.loads((tmp_path / "results.json").read_text())
+    out = tmp_path / "figs"
+    paths = build(tmp_path, out, ["pdf", "svg"], ["none", "berrebi"], 1.0)
+    first = (out / "cv2-by-method.svg").read_bytes()
+    build(tmp_path, out, ["pdf", "svg"], ["none", "berrebi"], 1.0)
+    assert (out / "cv2-by-method.svg").read_bytes() == first
+    assert {p.name for p in paths} >= {
+        "cv2-by-method.pdf",
+        "off-target-headways.pdf",
+        "tradeoff-by-family.pdf",
+        "route-cv2-overview.pdf",
+        "route-cv2-prediction.pdf",
+        "trajectory-none.pdf",
+        "trajectory-berrebi.pdf",
+        "validation-route-cv2.pdf",
+        "holding-summary.tex",
+    }
+    assert all(p.stat().st_size > 0 for p in paths)
+    assert b"/Type3" not in (out / "route-cv2-prediction.pdf").read_bytes()
+    table = (out / "holding-summary.tex").read_text()
+    assert "Berrebi et al." in table and "Baseline & No control" in table
+    with pytest.raises(ValueError):
+        build(tmp_path, out, ["pdf"], ["rl"], 1.0)
