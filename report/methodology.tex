@@ -30,11 +30,12 @@ Due to lack of data, however, the minimum alighting share, dwell coefficients $a
 \subsection{Control Methods}
 
 Four families of control methods are compared to the no-holding baseline simulation.
+The Illini Union and Springfield \& Gregory stops are used as control stops, where a bus can be held for up to 120 seconds.
 
 Schedule-based holding methods delay an early bus toward its scheduled departure.
 Headway-based holding methods delay a bus when the time since its predecessor's departure is shorter than a target headway.
-Prediction-based holding methods delay a bus based on estimates for subsequent buses' arrival times.
-The implementations of these three families adapt methods found in Berrebi et al.~\cite{berrebi2018holding}.
+Prediction-based holding methods delay a bus based on estimates of subsequent buses' arrival times.
+The implementations of these three families adapt seven holding rules and two combinations from Berrebi et al.~\cite{berrebi2018holding}.
 
 The learning-based approach is inspired by the reinforcement learning framework of Rodriguez et al.~\cite{rodriguez2023}\ and uses tabular Q-learning for holding-only control.
 Buses share a policy that uses headway and onboard passenger information to choose how long to delay a bus.
@@ -42,8 +43,8 @@ Buses share a policy that uses headway and onboard passenger information to choo
 \subsection{Evaluating results}
 
 Each control method is compared to the no-holding baseline over 30 simulation runs.
-The same random inputs are used across all methods in each run, so as to keep the comparison fair.
-The learning-based method trains for 200 episodes by default and is evaluated on runs with different seeds to avoid overfitting.
+The same random inputs are used across all methods in the same run, so as to keep the comparison fair.
+Moreover, the learning-based method is trained for 200 episodes and evaluated on runs with different seeds to prevent overfitting.
 
 The primary metric is the squared coefficient of variation ($\mathrm{CV}^2$) of departure headways at Illini Union, calculated by squaring the ratio of the standard deviation to the mean in each run.
 Smaller values indicate more regular service.
@@ -51,10 +52,6 @@ Bunching is defined as a headway below 25\% of the scheduled headway, with small
 Headway statistics exclude the first two buses and the last bus to reduce the effects of starting and ending the simulation.
 Results are averaged across runs, with approximate 95\% confidence intervals based on simulation variability.
 
-% TODO: this is GPT. Verify/rewrite it.
-% The figures compare $\mathrm{CV}^2$, off-target headways, estimated changes in passenger wait relative to no holding, and holding time per trip.
-% Estimated waits assume passengers arrive at random and exclude extra waiting when a full bus passes them by.
-% Plotting $\mathrm{CV}^2$ against holding time shows how much holding each method uses and how evenly its buses are spaced.
-% Plots of $\mathrm{CV}^2$ by stop show where spacing changes along the route, and bus trajectories illustrate these changes in one run.
-% The simulated no-holding case is also compared with observed headways from the same days used for calibration.
-TODO: something about the figures.
+Results are presented with two plots:
+figure~\ref{fig:holding-tradeoff} compares Illini Union $\mathrm{CV}^2$ with total holding time per trip across both control stops,
+while figure~\ref{fig:observed-simulated} checks how closely the no-holding simulation matches observed $\mathrm{CV}^2$ on the days used for calibration.
