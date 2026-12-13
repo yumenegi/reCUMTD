@@ -1,48 +1,19 @@
 \subsection{Comparing holding strategies}
 
-\begin{figure*}[t]
-  \centering
-  \BeginAccSupp{method=escape,Alt={Four panels compare holding time with squared headway variation for schedule, headway, prediction, and original tabular learning methods. Restoring the scheduled gap and the fleet-spacing hybrid achieve similar regularity, but the hybrid requires about half as much holding. Lower-left positions indicate more regular service with less holding.}}
-  \includegraphics[width=\textwidth]{figs/tradeoff-by-family.pdf}
-  \EndAccSupp{}
-  \caption{Regularity and holding cost at Illini Union, northbound. Each point represents a method; whiskers show approximate 95\% confidence intervals across 30 paired runs. The learning panel shows the original tabular controller, not the additional neural experiments. Source: project team's simulation using MTD vehicle-position and GTFS data from November 12--13, 2026.}
-  \label{fig:holding-tradeoff}
-\end{figure*}
-
-\begin{figure}[t]
-  \centering
-  \BeginAccSupp{method=escape,Alt={A route profile compares observed squared headway variation at successive northbound stops with the simulated no-holding mean and uncertainty band. The comparison shows where the model agrees with or differs from the observed service on the calibration days.}}
-  \includegraphics[width=\columnwidth]{figs/validation-route-cv2.pdf}
-  \EndAccSupp{}
-  \caption{Observed and simulated headway variation along the northbound route. Points represent observed service; the line represents the no-holding simulation. Error bars and shading show approximate 95\% intervals. Source: project team's analysis of MTD vehicle-position and GTFS data from November 12--13, 2026, and 30 simulation runs.}
-  \label{fig:observed-simulated}
-\end{figure}
-
-The simulation examines whether more even bus spacing justifies the additional delay that holding creates for passengers already onboard.
-The comparison applies the same service conditions to each strategy and measures changes against a simulated no-holding baseline.
-Observed MTD headways describe existing service, which may already include drivers' efforts to maintain spacing.
-Those observations provide context, rather than a direct measure of what would happen without control.
-
-The experiments model northbound and southbound weekday daytime 13 Silver service separately, using the complete collection windows from November 12--13, 2026.
-Seven holding methods from Berrebi et al.~\cite{berrebi2018holding} and two combinations of those methods represent different ways to use schedules, bus gaps, and arrival predictions.
-Every strategy limits additional holding to two minutes per control stop.
-Prediction-based strategies rely on available bus movements and scheduled travel times, rather than perfect knowledge of when following buses will arrive.
+On the two calibration days, observed northbound headways at Illini Union had a $\mathrm{CV}^2$ of 0.188.
+The no-holding simulation averaged 0.162 at the same stop, so the model produced more regular service than we observed.
+Drivers may already adjust their spacing in everyday service.
+We therefore compared each strategy with simulated no holding to isolate the effect of the holding rule.
 
 \subsection{Weighing regularity against delay}
 
-Northbound results show that holding can improve spacing, but the amount of improvement depends on how long buses wait.
-Restoring the scheduled gap reduced the Illini Union headway coefficient of variation (CV) from 0.401 without holding to 0.308.
-A lower CV indicates more even gaps between departures.
-That improvement required about 123 seconds of additional holding per bus across the control stops.
+The Daganzo--Pilachowski rule balances the gaps ahead of and behind a bus.
+This rule reduced northbound $\mathrm{CV}^2$ at Illini Union to 0.124 with 26 seconds of holding per trip.
+Restoring the scheduled gap reduced $\mathrm{CV}^2$ further to 0.096 but required 123 seconds of holding per trip across both stops (Fig.~\ref{fig:holding-tradeoff}).
 
-Other strategies offered different compromises.
-The Daganzo--Pilachowski rule, which balances the gaps ahead of and behind a bus, produced a CV of 0.351 with about 26 seconds of holding.
-Combining a fleet-spacing rule at Illini Union with gap balancing at the other control stop produced a CV of 0.309 with about 61 seconds of holding.
-That combination approached the regularity of restoring the scheduled gap with roughly half the holding time.
-These results suggest that MTD should consider the delay imposed on riders already onboard alongside improvements in spacing.
-Figure~\ref{fig:holding-tradeoff} shows these compromises across the holding families.
-The vertical axis uses CV squared, so lower values still indicate more regular service.
-
+Hybrid 2 used the Berrebi arrival prediction rule at Illini Union and the Daganzo--Pilachowski rule at Springfield \& Gregory.
+The strategy achieved a mean $\mathrm{CV}^2$ of 0.097 with 61 seconds of holding per trip.
+Compared with simulated no holding, the share of long gaps fell from 11.4\% to 7.2\%, a relative decrease of about 37\%.
 
 Additional experiments compared the original learning-based controller with an extension that considers the stop and time of day, and a neural controller that learns from bus gaps, passenger load, and schedule information~\cite{vanhasselt2015}.
 Three independent training attempts, each followed by 30 evaluation runs, showed no consistent advantage from neural control over the two-sided gap rule in either direction.
@@ -50,9 +21,8 @@ For the stop-aware controller, the validation comparison retained the initial sp
 These findings do not yet support choosing a more complex learned controller over simpler holding rules.
 The experiments address holding only, rather than the combined holding and stop-skipping approach studied by Rodriguez et al.~\cite{rodriguez2023}.
 
-\subsection{Implications for MTD}
+\subsection{Limits of the simulation}
 
-The findings support further evaluation of simple gap-based rules and the fleet-spacing combination before MTD considers deployment.
 More regular headways can reduce expected waiting for passengers who arrive at random~\cite{bellei2010}, but the waiting estimate used here excludes denied boarding and time spent holding onboard.
 A lower waiting estimate therefore does not establish a net passenger time saving.
 MTD needs evidence about both waiting passengers and riders already onboard to judge the overall benefit.
@@ -62,5 +32,19 @@ The current model infers demand from broad occupancy categories and retains assu
 Approximate departure times, a two-day calibration window, and the absence of interactions with other routes also limit conclusions.
 Figure~\ref{fig:observed-simulated} compares simulated and observed headway variation along the route.
 The comparison uses the same days that informed calibration, so agreement provides a check on the model rather than independent evidence of performance on other service days.
-Testing how the results change under different demand and travel conditions would help identify a strategy worth assessing in practice.
-Any later field trial would also need to account for driver instructions, unreliable vehicle-location updates, and traffic signals, which affected the field implementation examined by Berrebi et al.~\cite{berrebi2018practice}.
+
+\section{Conclusion and recommendations}
+
+We recommend that MTD run a limited trial of Hybrid 2 on the northbound 13 Silver during weekday daytime service.
+Hybrid 2 reduced simulated headway $\mathrm{CV}^2$ by about 40\% relative to no holding.
+Compared with restoring the scheduled gap, Hybrid 2 achieved nearly the same regularity while saving about a minute of holding per trip.
+
+MTD should compare trial periods with usual service on similar weekdays at the same times of day.
+At Illini Union, dispatchers should use predicted arrivals to guide holds.
+At Springfield \& Gregory, they should balance the gaps to the buses ahead and behind.
+The trial should retain the simulated limit of 120 seconds per stop.
+MTD should give drivers clear instructions for missed location updates and record when traffic signals interfere with a hold~\cite{berrebi2018practice}.
+
+We recommend recording departure times, actual holds, passenger arrival and boarding times, onboard loads and riders left behind.
+These measurements would let MTD compare the passenger minutes saved at stops with the extra passenger minutes spent aboard.
+MTD should expand the trial only if long gaps decline and riders save time overall.

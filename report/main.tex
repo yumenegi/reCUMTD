@@ -1,59 +1,70 @@
-\documentclass[conference]{IEEEtran}
-\IEEEoverridecommandlockouts
-% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
-%Template version as of 6/27/2024
+\documentclass[journal,12pt]{IEEEtran}
 
 \usepackage{cite}
 \usepackage{url}
 \usepackage{amsmath,amssymb,amsfonts}
-\usepackage{algorithmic}
 \usepackage{graphicx}
 \usepackage{accsupp}
 \usepackage{textcomp}
 \usepackage{xcolor}
-\usepackage{moredefs,lips}
 \usepackage{lmodern}
 \usepackage[hidelinks]{hyperref}
 \usepackage{mathtools}
 
 \def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
   T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\author{
+  Ethan~Brush,
+  Milind~Kumar,
+  Hausen~Wu,
+  and~Ethan~Zhang
+}
+\makeatletter
+\newcommand{\reportauthors}{\@author}
+\makeatother
 \begin{document}
 
-\title{Mitigating Bus Bunching in the 13 Silver}
+\onecolumn
+\pagestyle{plain}
+\thispagestyle{empty}
+\begin{center}
+\vspace*{1.1in}
+{\large University of Illinois Urbana-Champaign\par}
+\vspace{0.8in}
+{\Huge\bfseries Mitigating Bus Bunching\\[8pt]on the 13 Silver\par}
+\vspace{0.35in}
+{\Large A technical report for the\\[5pt]Champaign-Urbana Mass Transit District\par}
+\medskip
+{\large Service Planning and Operations\par}
+\vfill
+{\large\reportauthors\par}
+\vspace{0.5in}
 
-\author{\IEEEauthorblockN{Ethan Brush}
-  \IEEEauthorblockA{\textit{University of Illinois Urbana-Champaign} \\
-    Urbana, IL, USA \\
-    egbrush2@illinois.edu}
-  \and \IEEEauthorblockN{Milind Kumar}
-  \IEEEauthorblockA{\textit{University of Illinois Urbana-Champaign} \\
-    Urbana, IL, USA \\
-    milindk2@illinois.edu}
-  \and \IEEEauthorblockN{Hausen Wu}
-  \IEEEauthorblockA{\textit{University of Illinois Urbana-Champaign} \\
-    Urbana, IL, USA \\
-    hausenw2@illinois.edu}
-  \and \IEEEauthorblockN{Ethan Zhang}
-  \IEEEauthorblockA{\textit{University of Illinois Urbana-Champaign} \\
-    Urbana, IL, USA \\
-    ethanz4@illinois.edu}
-}
+December 2026
+\vspace*{0.7in}
+\end{center}
+\clearpage
+\renewcommand{\contentsname}{Table of Contents}
+\tableofcontents
+\vspace{0.45in}
+\section*{Abstract}
+\phantomsection
+\addcontentsline{toc}{section}{Abstract}
+\begin{quotation}
+We recommend that the Champaign-Urbana Mass Transit District (MTD) test a two-stop holding strategy on the northbound 13 Silver during weekday daytime service.
+When buses arrive close together, riders face a longer wait for the next bus.
+Holding a bus briefly can restore spacing, but passengers already aboard incur a delay.
 
-\maketitle
+We collected vehicle positions over two weeks in November 2026 and used November 12 and 13 to calibrate a simulation.
+We measured the regularity of departures at Illini Union using the squared coefficient of variation ($\mathrm{CV}^2$) of the time between buses.
+Lower values indicate more even spacing.
 
-\begin{abstract}
-  This study examines bus bunching on the Champaign-Urbana Mass Transit District's (CUMTD) weekday 13 Silver route.
-  Vehicle-position data was recorded over two weeks in November 2026, in which bus bunching was consistently observed.
-  A simulation based on Bellei and Gkoumas~\cite{bellei2010} was calibrated on two of the recorded days and used to estimate the headway $\mathrm{CV}^2$ for multiple holding strategies.
-  In simulation, Hybrid 2 used arrival predictions at Illini Union and balanced gaps at Springfield \& Gregory, reducing headway $\mathrm{CV}^2$ at Illini Union from 0.162 without holding to 0.097 with about 61 seconds of holding per trip.
-  A field trial of Hybrid 2 would help determine whether this improvement in regularity outweighs the additional holding delay in real-life.
-\end{abstract}
-
-\begin{IEEEkeywords}
-  bus bunching, bus holding, headway regularity, transit simulation
-\end{IEEEkeywords}
-
+Hybrid 2 uses arrival predictions at Illini Union and balances gaps at Springfield \& Gregory.
+In simulation, this strategy reduced $\mathrm{CV}^2$ from 0.162 without holding to 0.097, a decrease of about 40\%.
+Restoring the scheduled gap achieved a similar value of 0.096 but required 123 seconds of holding per trip, compared with 61 seconds for Hybrid 2.
+A field trial would let MTD measure whether shorter waits at stops outweigh the extra time riders spend aboard.
+\end{quotation}
+\twocolumn
 \input{introduction}
 \input{methodology}
 
