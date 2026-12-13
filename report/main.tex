@@ -20,11 +20,7 @@
   T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
 \begin{document}
 
-\title{
-  Conference Paper Title*\\
-  {\footnotesize \textsuperscript{*}Note: Sub-titles are not captured for
-    https://ieeexplore.ieee.org  and should not be used}
-}
+\title{Mitigating Bus Bunching in the 13 Silver}
 
 \author{\IEEEauthorblockN{Ethan Brush}
   \IEEEauthorblockA{\textit{University of Illinois Urbana-Champaign} \\
@@ -47,13 +43,15 @@
 \maketitle
 
 \begin{abstract}
-  This document is a model and instructions for \LaTeX.
-  This and the IEEEtran.cls file define the components of your paper [title, text, heads, etc.].
-  *CRITICAL: Do Not Use Symbols, Special Characters, Footnotes, or Math in Paper Title or Abstract.
+  This study examines bus bunching on the Champaign-Urbana Mass Transit District's (CUMTD) weekday 13 Silver route.
+  Vehicle-position data was recorded over two weeks in November 2026, in which bus bunching was consistently observed.
+  A simulation based on Bellei and Gkoumas~\cite{bellei2010} was calibrated on two of the recorded days and used to estimate the headway $\mathrm{CV}^2$ for multiple holding strategies.
+  In simulation, Hybrid 2 used arrival predictions at Illini Union and balanced gaps at Springfield \& Gregory, reducing headway $\mathrm{CV}^2$ at Illini Union from 0.162 without holding to 0.097 with about 61 seconds of holding per trip.
+  A field trial of Hybrid 2 would help determine whether this improvement in regularity outweighs the additional holding delay in real-life.
 \end{abstract}
 
 \begin{IEEEkeywords}
-  component, formatting, style, styling, insert.
+  bus bunching, bus holding, headway regularity, transit simulation
 \end{IEEEkeywords}
 
 \input{introduction}
@@ -61,8 +59,6 @@
 
 \section{Results}
 \input{simulator}
-
-\section{Conclusion}
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}
