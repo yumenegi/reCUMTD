@@ -51,19 +51,15 @@ December 2026
 \phantomsection
 \addcontentsline{toc}{section}{Abstract}
 \begin{quotation}
-We recommend that the Champaign-Urbana Mass Transit District (MTD) test a two-stop holding strategy on the northbound 13 Silver during weekday daytime service.
-When buses arrive close together, riders face a longer wait for the next bus.
-Holding a bus briefly can restore spacing, but passengers already aboard incur a delay.
-
-We collected vehicle positions over two weeks in November 2026 and used November 12 and 13 to calibrate a simulation.
-We measured the regularity of departures at Illini Union using the squared coefficient of variation ($\mathrm{CV}^2$) of the time between buses.
-Lower values indicate more even spacing.
-
-Hybrid 2 uses arrival predictions at Illini Union and balances gaps at Springfield \& Gregory.
-In simulation, this strategy reduced $\mathrm{CV}^2$ from 0.162 without holding to 0.097, a decrease of about 40\%.
-Restoring the scheduled gap achieved a similar value of 0.096 but required 123 seconds of holding per trip, compared with 61 seconds for Hybrid 2.
-A field trial would let MTD measure whether shorter waits at stops outweigh the extra time riders spend aboard.
+  This study examines bus bunching on the Champaign-Urbana Mass Transit District's (MTD) weekday 13 Silver route.
+  Vehicle positions recorded over two weeks in November 2026 showed recurring bus bunching.
+  A simulation based on Bellei and Gkoumas~\cite{bellei2010} was calibrated on two of the recorded days and used to estimate the squared coefficient of variation of departure headways, $\mathrm{CV}^2$, for multiple holding strategies.
+  In simulation, Hybrid 2 used arrival predictions at Illini Union and balanced gaps at Springfield \& Gregory, reducing headway $\mathrm{CV}^2$ at Illini Union from 0.162 without holding to 0.097 with about 61 seconds of holding per trip.
+  A field trial of Hybrid 2 would help determine whether this improvement in regularity outweighs the additional holding delay in practice.
 \end{quotation}
+\begin{IEEEkeywords}
+  bus bunching, bus holding, headway regularity, transit simulation
+\end{IEEEkeywords}
 \twocolumn
 \input{introduction}
 \input{methodology}

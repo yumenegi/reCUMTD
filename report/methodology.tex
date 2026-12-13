@@ -1,34 +1,36 @@
 \section{Methodology}
 
-We used MTD's real-time vehicle positions and General Transit Feed Specification (GTFS) schedules to model weekday daytime service on the 13 Silver.
-We simulated each direction separately and compared departures at Illini Union under four families of holding strategies.
+This study examines bus bunching on the weekday daytime 13 Silver route of the Champaign-Urbana Mass Transit District (MTD) and compares methods for controlling it.
+Recorded vehicle-position data from MTD's public APIs and GTFS schedule calibrate a one-direction simulation for headway distribution based on Bellei and Gkoumas~\cite{bellei2010}, with Illini Union as the main evaluation stop.
+The simulation provides a common setting for testing and evaluating different control methods;
+in particular, this study examines the efficacy of schedule-, headway-, prediction-, and learning-based methods~\cite{berrebi2018holding}\cite{rodriguez2023}.
 
 \subsection{Simulating buses}
 
 The simulation follows the \emph{transit line operation model} developed by Bellei and Gkoumas~\cite{bellei2010}.
 Buses travel in one direction through an ordered sequence of stops.
 At each stop, passengers alight and board before the bus departs.
-When a bus reaches capacity, passengers left at the stop wait for the next bus.
+Boarding is limited by bus capacity, and passengers who are not able to board remain at the stop waiting for the next bus.
 
-For a given bus $m$ at stop $n$, we calculate the time spent serving passengers (\emph{dwell time}) as
+For a given bus $m$ at stop $n$, the \emph{dwell time} is defined by the equation
 \[
   S_{mn} \coloneq a_0 + a_1 B_{mn} + a_2 A_{mn},
 \]
 where $B_{mn}$ and $A_{mn}$ count boarding and alighting passengers, respectively.
 The coefficients $a_0$, $a_1$, and $a_2$ represent fixed time at the stop (overhead) and the time required per boarding or alighting passenger.
 
-The model draws the number of passengers who arrive between buses from a Poisson distribution.
-The mean equals the passenger arrival rate times the interval between the previous departure and the current arrival.
-During boarding, the model uses the average arrival rate to account for additional passengers and the extra time they need to board.
-At each intermediate stop, the model draws the number of passengers leaving the bus from a binomial distribution with a stop-specific probability.
-Everyone leaves at the terminal.
+The number of passengers arriving between the preceding bus's departure and the current bus's arrival is drawn from a Poisson distribution with mean equal to the product of the passenger arrival rate and the interval.
+Passenger arrivals during dwell time are directly estimated using the average arrival rate; this accounts for the additional boarding time these passengers cause, and the further arrivals during that time.
+Passengers alighting at nonterminal stops are drawn from a Binomial distribution using a stop-specific probability, and all passengers alight at the terminal stop.
 
-We used MTD vehicle positions from 08:00 to 17:00 on November 12 and 13, 2026, to calibrate the triangular distribution of travel times and estimate how dispatch times vary around the schedule.
-We assumed values for the minimum share of passengers leaving a bus, the three dwell coefficients and the minimum separation between buses because the position data do not measure these quantities directly.
+MTD vehicle-position data was recorded from 8:00 to 17:00 on November 12 and 13, 2026.
+This data is used to calibrate the paper's triangular travel-time approximation and perturb scheduled dispatch times.
+Due to lack of data, however, the minimum alighting share, dwell coefficients $a_0$, $a_1$, and $a_2$, and minimum separation between successive buses are assumed.
 
-\subsection{Control methods}
+\subsection{Control Methods}
 
-We allowed each strategy to hold a bus for up to 120 seconds at each of two stops, Illini Union and Springfield \& Gregory.
+Four families of control methods are compared to the no-holding baseline simulation.
+The Illini Union and Springfield \& Gregory stops are used as control stops, where a bus can be held for up to 120 seconds.
 
 Schedule-based holding methods delay an early bus toward its scheduled departure.
 Headway-based holding methods delay a bus when the time since its predecessor's departure is shorter than a target headway.
@@ -38,37 +40,19 @@ The implementations of these three families adapt seven holding rules and two co
 The learning-based approach is inspired by the reinforcement learning framework of Rodriguez et al.~\cite{rodriguez2023}\ and uses tabular Q-learning for holding-only control.
 Buses share a policy that uses headway and onboard passenger information to choose how long to delay a bus.
 
-\begin{figure*}[t]
-  \centering
-  \BeginAccSupp{method=escape,Alt={Four panels compare holding time with squared headway variation for schedule, headway, prediction, and original tabular learning methods. Restoring the scheduled gap and the fleet-spacing hybrid achieve similar regularity, but the hybrid requires about half as much holding. Lower-left positions indicate more regular service with less holding.}}
-  \includegraphics[width=\textwidth]{figs/tradeoff-by-family.pdf}
-  \EndAccSupp{}
-  \caption{Northbound regularity at Illini Union and total holding time across both stops. Each point represents a method; whiskers show approximate 95\% confidence intervals across 30 paired runs. The learning panel shows the tabular controller. Source: project team's simulation using MTD vehicle-position and GTFS data from November 12--13, 2026.}
-  \label{fig:holding-tradeoff}
-\end{figure*}
-
-\begin{figure}[t]
-  \centering
-  \BeginAccSupp{method=escape,Alt={A route profile compares observed squared headway variation at successive northbound stops with the simulated no-holding mean and uncertainty band. The comparison shows where the model agrees with or differs from the observed service on the calibration days.}}
-  \includegraphics[width=\columnwidth]{figs/validation-route-cv2.pdf}
-  \EndAccSupp{}
-  \caption{Observed and simulated headway $\mathrm{CV}^2$ along the northbound route. Points represent observed service; the line represents the no-holding simulation. Error bars and shading show approximate 95\% intervals. Source: project team's analysis of MTD vehicle-position and GTFS data from November 12--13, 2026, and 30 simulation runs.}
-  \label{fig:observed-simulated}
-\end{figure}
-
 \subsection{Evaluating results}
 
-We compared each strategy with no holding in 30 paired runs.
-Each pair used the same random seed so that both strategies faced comparable service conditions.
-We trained the tabular Q-learning controller for 200 episodes and evaluated it with a separate set of seeds.
+Each control method is compared to the no-holding baseline over 30 simulation runs.
+The same random inputs are used across all methods in the same run, so as to keep the comparison fair.
+The tabular Q-learning controller is trained for 200 episodes and evaluated using a separate set of random seeds.
 
-We excluded the first two buses and the last bus of each run to limit start-up and end effects.
-For each run, we divided the standard deviation of departure headways at Illini Union by their mean and squared the ratio to obtain $\mathrm{CV}^2$.
-We averaged these values across runs.
-A headway below 50\% of the scheduled interval counted as a short gap, and one above 150\% counted as a long gap.
-We classified headways below 25\% as bunching.
+The primary metric is the squared coefficient of variation ($\mathrm{CV}^2$) of departure headways at Illini Union, calculated by squaring the ratio of the standard deviation to the mean in each run.
+Smaller values indicate more regular service.
+Bunching is defined as a headway below 25\% of the scheduled headway, with small and large gaps using thresholds of 50\% and 150\%, respectively.
+Headway statistics exclude the first two buses and the last bus to reduce the effects of starting and ending the simulation.
+For each run, the simulator sums the holding times at both control stops for each trip and averages these totals across trips.
+Results are averaged across runs, with approximate 95\% confidence intervals based on simulation variability.
 
-For each trip, we added the holding times at both control stops, then averaged these totals across trips within each run.
-Figure~\ref{fig:holding-tradeoff} compares mean holding time per trip with mean $\mathrm{CV}^2$.
-The approximate 95\% confidence intervals show how the estimates vary across runs.
-Figure~\ref{fig:observed-simulated} compares the no-holding simulation with observed service at each stop on the two calibration days.
+Results are presented with two plots:
+figure~\ref{fig:holding-tradeoff} compares Illini Union $\mathrm{CV}^2$ with total holding time per trip across both control stops,
+while figure~\ref{fig:observed-simulated} checks how closely the no-holding simulation matches observed $\mathrm{CV}^2$ on the days used for calibration.
