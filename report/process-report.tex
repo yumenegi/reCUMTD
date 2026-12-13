@@ -1,0 +1,308 @@
+\documentclass[journal,12pt]{IEEEtran}
+
+\usepackage{fvextra}
+\usepackage{url}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{accsupp}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{lmodern}
+\usepackage[hidelinks]{hyperref}
+\usepackage{mathtools}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+  T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\author{
+  Ethan~Brush,
+  Milind~Kumar,
+  Hausen~Wu,
+  and~Ethan~Zhang
+}
+\makeatletter
+\newcommand{\reportauthors}{\@author}
+\makeatother
+\begin{document}
+
+\onecolumn
+\pagestyle{plain}
+\thispagestyle{empty}
+\begin{center}
+\vspace*{1.1in}
+{\large University of Illinois Urbana-Champaign\par}
+\vspace{0.8in}
+{\Huge\bfseries Mitigating Bus Bunching\\[8pt]on the 13 Silver\par}
+\vspace{0.35in}
+{\Large Process Report\par}
+\medskip
+{\large BTW 261\par}
+\vfill
+{\large\reportauthors\par}
+\vspace{0.5in}
+
+December 2026
+\vspace*{0.7in}
+\end{center}
+\clearpage
+\renewcommand{\contentsname}{Table of Contents}
+\tableofcontents
+\vspace{0.45in}
+
+\twocolumn
+\section{Research and drafting}
+
+We started collecting data early because we had to wait for the buses to actually run. We could download MTD's schedule whenever we wanted, but if we wanted to know how far apart two buses were on a particular afternoon, we had to be recording their positions that afternoon.
+
+Hausen Wu set up a collector that polled MTD's vehicle positions every ten seconds over two weeks in November. He published snapshots of the SQLite database and copies of MTD's published schedules on Hugging Face under \texttt{hikarinko/cumtd}. We ran \texttt{./sync.sh} to download the snapshots and schedule files. That gave us a common record to work from even as the collector kept running.
+
+One detail we had to explain was why we collected data for two weeks and only used two days to calibrate the simulator. Checking the feed every ten seconds didn't mean we got a new position every ten seconds. Early on, a bus could go over a minute between updates, which made it difficult to estimate when it left a stop. By November 12, we were getting updates about every 15 seconds. We used the complete records from 8 a.m. to 5 p.m. on November 12 and 13.
+
+We used ChatGPT and Claude as we worked through the readings and drafted the report. We started with a rough outline. We knew enough from the literature review to begin the introduction and describe the holding rules, so we split the report into separate LaTeX files and worked on those sections while the simulator was still in progress.
+
+Ethan Zhang set up the IEEE template and started the methodology on November 23. Ethan Brush drafted the introduction and updated the references. Milind Kumar worked on the simulator, compared the holding rules and wrote up the results. Hausen's analysis of the Silver gave us a way to compare the simulated gaps with what riders would have seen at Illini Union.
+
+Writing the methodology alongside the code meant we had to go back through the draft once the simulator worked. For instance, we had explained how passengers arrive between buses, but people can also show up while a bus is still boarding. We used Codex to work through that part of Bellei and Gkoumas's paper and compare our explanation with the two calculations in the code.
+
+\section{Peer review}
+
+On December 2, we had our peer review session on Canvas with Tingyu Wu, Ryan Regalado and Ved Vyas. We asked them to read our draft with the MTD Board of Trustees in mind, particularly Sharif Ullah because of his experience teaching and working in transit planning.
+
+We asked each reviewer to restate the problem, research and recommendation after reading the abstract, then summarize each body section in one or two sentences. We also asked whether the evidence justified the recommendation, which sections worked best and least well, and what else they would change.
+
+There was one fairly obvious issue with our first question. We asked everyone to read the abstract and tell us what we recommended, and as Tingyu and Ved pointed out, we still had the sample abstract from the LaTeX template in our draft.
+
+\section{Revising the report}
+
+What stood out to us was how differently Tingyu and Ryan answered that question. Tingyu could tell we wanted MTD to keep testing some of the simpler rules but was unsure which ones. Ryan described our recommendation as holding northbound buses for two minutes. We had been very specific about the longest a driver could hold a bus and fairly vague about when we actually wanted a driver to do so.
+
+We clarified that two minutes was the maximum at each stop. We then named Hybrid 2 in the abstract and conclusion and put the main finding in the introduction. What convinced us to recommend Hybrid 2 was how little the spacing changed when we went from 123 seconds of holding per trip under the scheduled-gap rule to 61 seconds under Hybrid 2. That gave us a way to explain the trade-off to MTD in terms of an extra minute on the bus.
+
+Ryan liked the way the results interpreted the numbers. Tingyu suggested a table or figure to make the comparison easier to see. We kept the figure that plots regularity against holding time so readers can compare each strategy with the baseline. We also corrected the results to use the same squared coefficient of variation as the graph. We took those values from the simulation output because squaring an average would give a different result from averaging the squared values across runs.
+
+Ved found the opening of the methodology easy to follow but got lost toward the end of the simulation subsection. Ryan asked where we got the passenger arrival rates. MTD gave us broad categories describing how full a bus was. We had to estimate how many people were on board and account for people getting off before we could estimate how many got on. We added that explanation where we introduce the data, since a glossary alone wouldn't have answered Ryan's question.
+
+We took our instructor's suggestion to italicize each holding approach the first time we mentioned it. Tingyu also pointed out that we had listed the same university four times, so we listed it once on the title page.
+
+Our instructor asked why MTD should act on two days of data. For our presentation, we had emphasized that Hybrid 2 reduced the share of long gaps from 11.4\% to 7.2\% in simulation. That gave us a reason to test the rule, but we still could not tell how many people would sit through a hold or how many would benefit at the next stop.
+
+We described the comparison as a proof of concept and recommended recording waiting times, passenger counts and actual holds during a trial. We also moved the list of limitations to the end of its sentence so readers encounter the main verb sooner.
+
+\section{Generative AI statement}
+
+We used ChatGPT, Claude and OpenAI Codex to help outline the report, understand parts of the papers we reviewed, draft portions of the text and check technical details. We divided the writing among the four of us and used AI at different points as we worked on our sections. We used generative AI throughout the codebase. It helped us build the bus simulator, implement and test the holding strategies, and write the code that runs the experiments and generates the figures. We also used it to prepare slides and format the reports in LaTeX.
+
+We used ChatGPT to draft and revise this process report from our project history, peer reviews and instructor comments.
+
+\onecolumn
+\section*{Appendix: AI Prompts}
+\addcontentsline{toc}{section}{Appendix: AI Prompts}
+\raggedbottom
+\subsection*{Describing the simulation}
+\par\medskip\noindent\textbf{1}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+I'm trying to write a report on bus bunching. You can see the literature review in docs/literature/main.pdf. We plan on implementing the model described in Transit vehicles’ headway distribution and service irregularity, Giuseppe Bellei, Konstantinos Gkoumas (this should also be in the directory). In particular, I plan on describing this in the methodology---we will implement this model in a simulation framework, and then implement the methods described in the other papers (headway-based, schedule-based, prediction-based, reinforcement learning) in the directory. We will then test them on real GPS CUMTD data gathered from their API endpoint (see data/snapshots). We will then run data analysis on these. With this in mind, can we draft a "Methods" section in a similar style to my previous writing, e.g. in ../../literature-review/main.tex?
+\end{Verbatim}
+\subsection*{Literature, methods and presentation}
+\par\medskip\noindent\textbf{2}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+Can you identify the papers that describe each of the 4 types of methods?
+\end{Verbatim}
+\par\medskip\noindent\textbf{3}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+Wait. doesn't Bellei say that arriving passengers are drawn from a binomial distribution, not poisson?
+\end{Verbatim}
+\par\medskip\noindent\textbf{4}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+Can you revise the simulating buses section with this in mind?
+\end{Verbatim}
+\par\medskip\noindent\textbf{5}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+Can you explain to me more clearly how the model accounts for passengers arriving during dwell time?
+\end{Verbatim}
+\par\medskip\noindent\textbf{6}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+Can you review my II and II.A?
+\end{Verbatim}
+\par\medskip\noindent\textbf{7}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+We only plan on implementing holding-only learning-based methods. With this in mind, can you redraft the paragroph on learing-based methods?
+\end{Verbatim}
+\par\medskip\noindent\textbf{8}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+Please look at the current state of the report. I need to do work on a pitch deck for this too; can you give me a few slides on the literature?
+\end{Verbatim}
+\par\medskip\noindent\textbf{9}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+Can you make example slide visuals that I can look at?
+\end{Verbatim}
+\par\medskip\noindent\textbf{10}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+Can you actulaly make some slides for defining the problem? e.g. what is bus bunching, what causes it (Bellei Gkoumas), etc.?
+\end{Verbatim}
+\par\medskip\noindent\textbf{11}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+I want some text descriptions, too.
+\end{Verbatim}
+\par\medskip\noindent\textbf{12}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+first start with writing the text in the response. Then, genretae the slides.
+\end{Verbatim}
+\subsection*{Checking the methodology against the code}
+\par\medskip\noindent\textbf{13}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+The root of this project is in .. Can you look at the methodology section of this report and compare it to the actually implemented stuff? Please check for accuracy.
+\end{Verbatim}
+\par\medskip\noindent\textbf{14}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+You made a lot more changes than I expceted. Can you keep more of my original writing and just do the minimal fixes? I've started partially.
+\end{Verbatim}
+\par\medskip\noindent\textbf{15}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+Keep your evaluating results stuff, though.
+\end{Verbatim}
+\subsection*{Building the simulator and reporting the results}
+\par\medskip\noindent\textbf{16}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+hi
+
+run the sync script to get the new data as well as sync up to main and then switch back to my branch where you will work on&#x20;
+
+then work on this issue [https://github.com/yumenegi/reCUMTD/issues/3](https://github.com/yumenegi/reCUMTD/issues/3)
+
+[https://link.springer.com/article/10.1007/s12469-010-0024-7](https://link.springer.com/article/10.1007/s12469-010-0024-7) heres this paper
+
+we need some sort of baseline that we already have from the gtfs feed and thenw e need to be able to simulate all the methods (i think theres 4???)
+
+heres my mates paper and references for yrou research pur;oses
+
+want it to be easy and non cumbersome to use but also pretty fast and nifty
+
+go
+\end{Verbatim}
+\par\medskip\noindent\textbf{17}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+all the docs you need are also in docs literature
+\end{Verbatim}
+\par\medskip\noindent\textbf{18}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+[https://innovatemap.com/resource/signs-of-ai-generated-ui](https://innovatemap.com/resource/signs-of-ai-generated-ui) take all this and dont do this and other things that ai does when generating ui
+\end{Verbatim}
+\par\medskip\noindent\textbf{19}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+the dot too and the overly specific details in reports that are persistent across runs very ai generated
+
+also did we actually complete the issue did we make a simulation method&#x20;
+\end{Verbatim}
+\par\medskip\noindent\textbf{20}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+can we have some sort of minimalistic visaulization when we run simulations what are very lightweight but cool ways to do that.
+
+also can w e get a commit message for all the work we have done so far one liner concise
+\end{Verbatim}
+\par\medskip\noindent\textbf{21}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+wait no canvas is not lightweight enough
+
+even just a black and white thing goin around ykwim
+\end{Verbatim}
+\par\medskip\noindent\textbf{22}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+why is it so jumpy and weird also the naems of the papers dont tell me anything about teh strategy
+
+its so buggy
+\end{Verbatim}
+\par\medskip\noindent\textbf{23}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+so what strategies do we support and what options does this cli tool support
+\end{Verbatim}
+\par\medskip\noindent\textbf{24}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+can you give me a command to test his out with our  methods
+\end{Verbatim}
+\par\medskip\noindent\textbf{25}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+how can i further the learned ploicy
+\end{Verbatim}
+\par\medskip\noindent\textbf{26}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+so what ar ethe limitatinos of this how can we make thsi better
+\end{Verbatim}
+\par\medskip\noindent\textbf{27}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+how hard would a neural policy be to establish
+\end{Verbatim}
+\par\medskip\noindent\textbf{28}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+so can we improve our rl methods also does it do the training run if a new person usees our cli tools
+\end{Verbatim}
+\par\medskip\noindent\textbf{29}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+should we do a neural policy how much compute woudl that take to train
+\end{Verbatim}
+\par\medskip\noindent\textbf{30}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+okay now we need to get some stuff down about our simluator for the draft of the paper
+
+examine the work on  the report thus far and understand what has been done
+[Assignment guidelines omitted.]
+
+look at myassigned issues but im pretty sure my job isnt that hard i just have to write about my simulator&#x20;
+
+spend some time thinking and then you can begin drafting my part (i dont thinkkk we need to write too much because we are almost nearing enough wordage anyway)
+\end{Verbatim}
+\par\medskip\noindent\textbf{31}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+is this too complex for other people to understand and follow
+
+also can i get a one liner for this commit
+\end{Verbatim}
+\par\medskip\noindent\textbf{32}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+should we maybe make it easier to understand and make the paragraphs less dense? it could help us get some of the word count up maybe
+
+that word count is including all other contributinos on other active branches and prs?
+\end{Verbatim}
+\par\medskip\noindent\textbf{33}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+dont fix other peoples paragrpah sjust fix my own work dont touch anyone elses
+\end{Verbatim}
+\par\medskip\noindent\textbf{34}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+insteda of simulator results just call the file simulator and have my paraphs included in it
+\end{Verbatim}
+\par\medskip\noindent\textbf{35}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+make sure my writing doesnt conflict with whats on main rn and is simply additive
+\end{Verbatim}
+\par\medskip\noindent\textbf{36}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+the techncail report is too focused on like code and stuff i liek the type of text that my team members wrote&#x20;
+
+we should not have commands in the r eport&#x20;
+
+[Assignment guidelines omitted.]
+\end{Verbatim}
+\par\medskip\noindent\textbf{37}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+should we include those graphs somehow
+\end{Verbatim}
+\subsection*{Checking the assignment requirements}
+\par\medskip\noindent\textbf{38}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+compare the final technical report and process report with their assignment guidelines.
+
+ for each required item, mark it met, partial, or missing and cite the page or section that supports your judgment.
+
+check the PDF for formatting requirements and flag anything you can’t verify.
+
+give us the smallest set of edits needed before submission.
+\end{Verbatim}
+
+\subsection*{Reviewing peer and instructor feedback}
+\par\medskip\noindent\textbf{39}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+read these three reviews and the instructor’s comments. what did they agree on and what did they recommend differently?
+
+compare each point with the revised draft and flag anything we still haven’t addressed.
+\end{Verbatim}
+\end{document}
