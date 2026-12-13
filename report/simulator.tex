@@ -31,18 +31,16 @@ Prediction-based strategies rely on available bus movements and scheduled travel
 \subsection{Weighing regularity against delay}
 
 Northbound results show that holding can improve spacing, but the amount of improvement depends on how long buses wait.
-Restoring the scheduled gap reduced the Illini Union headway coefficient of variation (CV) from 0.401 without holding to 0.308.
-A lower CV indicates more even gaps between departures.
+Restoring the scheduled gap reduced the Illini Union headway $\mathrm{CV}^2$ from 0.162 without holding to 0.096.
+A lower $\mathrm{CV}^2$ indicates more even gaps between departures.
 That improvement required about 123 seconds of additional holding per bus across the control stops.
 
 Other strategies offered different compromises.
-The Daganzo--Pilachowski rule, which balances the gaps ahead of and behind a bus, produced a CV of 0.351 with about 26 seconds of holding.
-Combining a fleet-spacing rule at Illini Union with gap balancing at the other control stop produced a CV of 0.309 with about 61 seconds of holding.
+The Daganzo--Pilachowski rule, which balances the gaps ahead of and behind a bus, produced a $\mathrm{CV}^2$ of 0.124 with about 26 seconds of holding.
+Hybrid 2 combined a fleet-spacing rule at Illini Union with gap balancing at Springfield \& Gregory and produced a $\mathrm{CV}^2$ of 0.097 with about 61 seconds of holding.
 That combination approached the regularity of restoring the scheduled gap with roughly half the holding time.
 These results suggest that MTD should consider the delay imposed on riders already onboard alongside improvements in spacing.
 Figure~\ref{fig:holding-tradeoff} shows these compromises across the holding families.
-The vertical axis uses CV squared, so lower values still indicate more regular service.
-
 
 Additional experiments compared the original learning-based controller with an extension that considers the stop and time of day, and a neural controller that learns from bus gaps, passenger load, and schedule information~\cite{vanhasselt2015}.
 Three independent training attempts, each followed by 30 evaluation runs, showed no consistent advantage from neural control over the two-sided gap rule in either direction.
@@ -50,17 +48,18 @@ For the stop-aware controller, the validation comparison retained the initial sp
 These findings do not yet support choosing a more complex learned controller over simpler holding rules.
 The experiments address holding only, rather than the combined holding and stop-skipping approach studied by Rodriguez et al.~\cite{rodriguez2023}.
 
-\subsection{Implications for MTD}
+\section{Conclusion and recommendations}
 
-The findings support further evaluation of simple gap-based rules and the fleet-spacing combination before MTD considers deployment.
+MTD should conduct a limited field trial of Hybrid 2 on the northbound 13 Silver during weekday daytime service.
+In simulation, Hybrid 2 reduced headway $\mathrm{CV}^2$ at Illini Union by about 40\% compared with no holding.
 More regular headways can reduce expected waiting for passengers who arrive at random~\cite{bellei2010}, but the waiting estimate used here excludes denied boarding and time spent holding onboard.
 A lower waiting estimate therefore does not establish a net passenger time saving.
 MTD needs evidence about both waiting passengers and riders already onboard to judge the overall benefit.
 
-Passenger counts would strengthen that comparison.
+MTD should compare the trial with usual service on similar weekdays, recording passenger counts, waiting times, departure times and holds at both control stops.
 The current model infers demand from broad occupancy categories and retains assumptions about passenger turnover and boarding times.
 Approximate departure times, a two-day calibration window, and the absence of interactions with other routes also limit conclusions.
 Figure~\ref{fig:observed-simulated} compares simulated and observed headway variation along the route.
 The comparison uses the same days that informed calibration, so agreement provides a check on the model rather than independent evidence of performance on other service days.
-Testing how the results change under different demand and travel conditions would help identify a strategy worth assessing in practice.
-Any later field trial would also need to account for driver instructions, unreliable vehicle-location updates, and traffic signals, which affected the field implementation examined by Berrebi et al.~\cite{berrebi2018practice}.
+Testing under different demand and travel conditions would help determine whether the improvement persists.
+The field trial would also need to account for driver instructions, unreliable vehicle-location updates, and traffic signals, which affected the field implementation examined by Berrebi et al.~\cite{berrebi2018practice}.

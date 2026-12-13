@@ -19,7 +19,7 @@ For a given bus $m$ at stop $n$, the \emph{dwell time} is defined by the equatio
 where $B_{mn}$ and $A_{mn}$ count boarding and alighting passengers, respectively.
 The coefficients $a_0$, $a_1$, and $a_2$ represent fixed time at the stop (overhead) and the time required per boarding or alighting passenger.
 
-The number of passengers arriving between the preceding bus's departure and the current bus's arrival are drawn from a Poisson distribution with mean equal to the product of the passenger arrival rate and the interval.
+The number of passengers arriving between the preceding bus's departure and the current bus's arrival is drawn from a Poisson distribution with mean equal to the product of the passenger arrival rate and the interval.
 Passenger arrivals during dwell time are directly estimated using the average arrival rate; this accounts for the additional boarding time these passengers cause, and the further arrivals during that time.
 Passengers alighting at nonterminal stops are drawn from a Binomial distribution using a stop-specific probability, and all passengers alight at the terminal stop.
 
@@ -44,12 +44,13 @@ Buses share a policy that uses headway and onboard passenger information to choo
 
 Each control method is compared to the no-holding baseline over 30 simulation runs.
 The same random inputs are used across all methods in the same run, so as to keep the comparison fair.
-Moreover, the learning-based method is trained for 200 episodes and evaluated on runs with different seeds to prevent overfitting.
+The tabular Q-learning controller is trained for 200 episodes and evaluated using a separate set of random seeds.
 
 The primary metric is the squared coefficient of variation ($\mathrm{CV}^2$) of departure headways at Illini Union, calculated by squaring the ratio of the standard deviation to the mean in each run.
 Smaller values indicate more regular service.
 Bunching is defined as a headway below 25\% of the scheduled headway, with small and large gaps using thresholds of 50\% and 150\%, respectively.
 Headway statistics exclude the first two buses and the last bus to reduce the effects of starting and ending the simulation.
+For each run, the simulator sums the holding times at both control stops for each trip and averages these totals across trips.
 Results are averaged across runs, with approximate 95\% confidence intervals based on simulation variability.
 
 Results are presented with two plots:

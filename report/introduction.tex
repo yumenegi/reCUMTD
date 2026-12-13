@@ -16,7 +16,7 @@ campus. One of the busiest stops in the MTD campus sector is the Illini Union
 and on weekends (130 Silver) \cite{mtdgtfs}.
 
 On routes this frequent, riders tend to arrive at random rather than by the
-timetable, so the gap between buses, not the schedule, sets how long they wait
+timetable, so the gap between buses (the headway), not the schedule, sets how long they wait
 (see the studies summarized in \cite{berrebi2018holding}). Those gaps are
 unstable. A bus that falls slightly behind meets more waiting passengers,
 spends longer loading, and falls further behind, while the bus behind catches
@@ -37,16 +37,16 @@ decided whether holding worked on the street \cite{berrebi2018practice}, and
 the reviewed literature contains no study that measures bunching at a
 multi-route campus stop during class changes.
 
-This report addresses that gap for the 13 and 130 Silver at Illini Union. The
+This report addresses that gap for weekday daytime service on the 13 Silver at Illini Union. The
 study polled MTD's real-time vehicle-position feed every 10 seconds, inferred
 when each bus left each stop, and compared the observed headways with the
 published schedule. A simulation calibrated on those measurements then
-compares holding strategies against a no-control baseline. The report is
+compared holding strategies against a no-control baseline. The report is
 written for MTD service-planning and operations staff, who are familiar with
 headways, General Transit Feed Specification (GTFS) data, and schedule
 adherence, and closes with recommendations on which control strategy, if any,
 MTD should test on the Silver.
-% TODO: once results are in, add one sentence stating the headline finding.
+In the northbound simulation, Hybrid 2 achieved nearly the same regularity as restoring the scheduled gap with about half the holding time.
 
 The findings are limited by a short measurement window in late fall 2026,
 departure times estimated from position updates rather than reported stops,
