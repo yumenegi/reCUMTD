@@ -6,6 +6,7 @@
 import argparse
 import csv
 from collections import defaultdict
+from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
 
@@ -15,6 +16,7 @@ SHORT_NAMES = ("13", "130")
 BASE_ROUTE = "SILVER"
 ILLINI_UNION = {"0": "IU:1", "1": "IU:9"}
 GROUPS = ("13 weekday", "130 weekday eve/night", "130 weekend")
+BREAK = (date(2026, 11, 21), date(2026, 11, 29))
 
 
 def group(h: headways.Headway) -> str:
@@ -43,14 +45,21 @@ def coverage(ps: list[passages.Passage], schedule_for, t_min: float, t_max: floa
     return out
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--snapshot", type=Path, default=None, help="defaults to the newest in data/snapshots")
-    ap.add_argument("--csv", type=Path, default=None, help="write every headway to this CSV")
-    ap.add_argument("--min-coverage", type=float, default=0.9, help="drop service days below this Illini Union coverage")
-    args = ap.parse_args()
+@dataclass
+class Observed:
+    snapshot: Path
+    versions: list[tuple[int, Path]]
+    patterns: dict[str, tuple[str, ...]]
+    stop_names: dict[str, str]
+    passages: list[passages.Passage]
+    coverage: dict[date, float]
+    kept: set[date]
+    headways: list[headways.Headway]
 
-    snapshot = args.snapshot or data.newest_snapshot()
+
+def collect(snapshot: Path | None = None, min_coverage: float = 0.9) -> Observed:
+    """Passages and headways for the days with enough coverage, leaving out the Thanksgiving break."""
+    snapshot = snapshot or data.newest_snapshot()
     conn = data.connect(snapshot)
     versions = data.gtfs_versions(conn)
     latest = gtfs.load(versions[-1][1], SHORT_NAMES)
@@ -63,8 +72,20 @@ def main() -> None:
     ps = list(passages.detect(conn, sorted(latest.routes), patterns))
     t_min, t_max = conn.execute("select min(ts), max(ts) from positions").fetchone()
     cov = coverage(ps, schedule_for, t_min, t_max)
-    kept = {d for d, c in cov.items() if c >= args.min_coverage}
-    hs = [h for h in headways.pair((p for p in ps if p.day in kept), schedule_for, terminals)]
+    kept = {d for d, c in cov.items() if c >= min_coverage and not BREAK[0] <= d <= BREAK[1]}
+    hs = headways.pair((p for p in ps if p.day in kept), schedule_for, terminals)
+    return Observed(snapshot, versions, patterns, latest.stop_names, ps, cov, kept, hs)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--snapshot", type=Path, default=None, help="defaults to the newest in data/snapshots")
+    ap.add_argument("--csv", type=Path, default=None, help="write every headway to this CSV")
+    ap.add_argument("--min-coverage", type=float, default=0.9, help="drop service days below this Illini Union coverage")
+    args = ap.parse_args()
+
+    obs = collect(args.snapshot, args.min_coverage)
+    snapshot, versions, patterns, cov, kept, hs = obs.snapshot, obs.versions, obs.patterns, obs.coverage, obs.kept, obs.headways
 
     print(f"snapshot: {snapshot.name}")
     print("gtfs:", ", ".join(p.name for _, p in versions))
