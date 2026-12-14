@@ -28,20 +28,20 @@
 \pagestyle{plain}
 \thispagestyle{empty}
 \begin{center}
-\vspace*{1.1in}
-{\large University of Illinois Urbana-Champaign\par}
-\vspace{0.8in}
-{\Huge\bfseries Mitigating Bus Bunching\\[8pt]on the 13 Silver\par}
-\vspace{0.35in}
-{\Large Process Report\par}
-\medskip
-{\large BTW 261\par}
-\vfill
-{\large\reportauthors\par}
-\vspace{0.5in}
+  \vspace*{1.1in}
+  {\large University of Illinois Urbana-Champaign\par}
+  \vspace{0.8in}
+  {\Huge\bfseries Mitigating Bus Bunching\\[8pt]on the 13 Silver\par}
+  \vspace{0.35in}
+  {\Large Process Report\par}
+  \medskip
+  {\large BTW 261\par}
+  \vfill
+  {\large\reportauthors\par}
+  \vspace{0.5in}
 
-December 2026
-\vspace*{0.7in}
+  December 2026
+  \vspace*{0.7in}
 \end{center}
 \clearpage
 \renewcommand{\contentsname}{Table of Contents}
@@ -51,58 +51,92 @@ December 2026
 \twocolumn
 \section{Research and drafting}
 
-We started collecting data early because we had to wait for the buses to actually run. We could download MTD's schedule whenever we wanted, but if we wanted to know how far apart two buses were on a particular afternoon, we had to be recording their positions that afternoon.
+We started collecting bus GPS data early in the drafting process.
+Notably, MTD only publishes vehicle positions in real time and does not provide historical data.
+Hence, we had to record the data ourselves to know how far apart two buses were on a particular afternoon.
 
-Hausen Wu set up a collector that polled MTD's vehicle positions every ten seconds over two weeks in November. He published snapshots of the SQLite database and copies of MTD's published schedules on Hugging Face under \texttt{hikarinko/cumtd}. We ran \texttt{./sync.sh} to download the snapshots and schedule files. That gave us a common record to work from even as the collector kept running.
+Hausen wrote a program that polled MTD for vehicle positions every ten seconds over the course of two weeks in November.
+We uploaded snapshots of the data and MTD's published bus schedules to Hugging Face under \href{https://huggingface.co/datasets/hikarinko/cumtd}{\texttt{hikarinko/cumtd}}.
+Milind used these data to calibrate the simulator he developed.
 
-One detail we had to explain was why we collected data for two weeks and only used two days to calibrate the simulator. Checking the feed every ten seconds didn't mean we got a new position every ten seconds. Early on, a bus could go over a minute between updates, which made it difficult to estimate when it left a stop. By November 12, we were getting updates about every 15 seconds. We used the complete records from 8 a.m. to 5 p.m. on November 12 and 13.
+When Milind began developing the simulator, the latest snapshot contained only two full days of measurements: November 12 and 13.
+Thus, the simulator was only calibrated using these two days; we kept the same calibration instead of updating with new data so that simulator runs remained comparable.
+We did, however, use the newer data to generate the plots for our pitch presentation.
 
-We used ChatGPT and Claude as we worked through the readings and drafted the report. We started with a rough outline. We knew enough from the literature review to begin the introduction and describe the holding rules, so we split the report into separate LaTeX files and worked on those sections while the simulator was still in progress.
+We used ChatGPT and Claude to understand the readings and draft the report.
+Hausen's literature review gave us a starting point for the introduction and methodology.
+Ethan Brush drafted the introduction and Ethan Zhang drafted the methodology while Milind built the simulator in parallel.
 
-Ethan Zhang set up the IEEE template and started the methodology on November 23. Ethan Brush drafted the introduction and updated the references. Milind Kumar worked on the simulator, compared the holding rules and wrote up the results. Hausen's analysis of the Silver gave us a way to compare the simulated gaps with what riders would have seen at Illini Union.
+After completing the simulator, Milind compared the holding rules and wrote up the results.
+Hausen then made the plots and helped interpret the results.
 
-Writing the methodology alongside the code meant we had to go back through the draft once the simulator worked. For instance, we had explained how passengers arrive between buses, but people can also show up while a bus is still boarding. We used Codex to work through that part of Bellei and Gkoumas's paper and compare our explanation with the two calculations in the code.
+We used ChatGPT Codex to check the methodology for consistency against the finished simulator.
+It identified a few discrepancies: in particular, when the initial draft was submitted for peer review, it described fewer holding rules than Milind had actually implemented, and the ``Evaluating results'' subsection was still blank.
 
 \section{Peer review}
 
-On December 2, we had our peer review session on Canvas with Tingyu Wu, Ryan Regalado and Ved Vyas. We asked them to read our draft with the MTD Board of Trustees in mind, particularly Sharif Ullah because of his experience teaching and working in transit planning.
+Tingyu Wu, Ryan Regalado, and Ved Vyas reviewed our draft in class on December 2.
+They were given the following instructions:
 
-We asked each reviewer to restate the problem, research and recommendation after reading the abstract, then summarize each body section in one or two sentences. We also asked whether the evidence justified the recommendation, which sections worked best and least well, and what else they would change.
+\begin{quotation}
+  Our audience is the MTD board of trustees.
+  In particular, we target Sharif Ullah, who has extensive experience teaching and working in transit planning.
 
-There was one fairly obvious issue with our first question. We asked everyone to read the abstract and tell us what we recommended, and as Tingyu and Ved pointed out, we still had the sample abstract from the LaTeX template in our draft.
+  \begin{enumerate}
+    \item Read the abstract and state the problem, research we conducted, and recommendations in your own words.
+    \item After reading each body section, summarize it in 1--2 sentences.
+    \item Do our recommendations make sense given our research?
+          Did we do sufficient research?
+          Explain.
+    \item Highlight the strongest/weakest body section and explain why.
+    \item Leave any additional feedback that you feel might be helpful.
+  \end{enumerate}
+\end{quotation}
+
+Note that our first question asked reviewers to read the abstract;
+Tingyu and Ved, however, pointed out that the draft still had the sample abstract from the IEEE LaTeX template.
 
 \section{Revising the report}
 
-What stood out to us was how differently Tingyu and Ryan answered that question. Tingyu could tell we wanted MTD to keep testing some of the simpler rules but was unsure which ones. Ryan described our recommendation as holding northbound buses for two minutes. We had been very specific about the longest a driver could hold a bus and fairly vague about when we actually wanted a driver to do so.
+Tingyu understood that we wanted MTD to keep testing some of the simpler rules but was unsure which ones.
+Ryan described our recommendation as holding northbound buses for two minutes.
+We revised our report to address these two concerns:
+in particular, we clarified that the ``two minutes'' referred to the maximum holding time at each control stop,
+and we explicitly recommended that MTD test the ``Hybrid 2'' policy in both the Abstract and Conclusion.
 
-We clarified that two minutes was the maximum at each stop. We then named Hybrid 2 in the abstract and conclusion and put the main finding in the introduction. What convinced us to recommend Hybrid 2 was how little the spacing changed when we went from 123 seconds of holding per trip under the scheduled-gap rule to 61 seconds under Hybrid 2. That gave us a way to explain the trade-off to MTD in terms of an extra minute on the bus.
+Ryan liked how we interpreted the numbers in the results section.
+Tingyu suggested a table or figure to make the comparison easier to see.
+We thus added a figure that plots regularity against holding time, so that readers can compare each strategy with the baseline.
 
-Ryan liked the way the results interpreted the numbers. Tingyu suggested a table or figure to make the comparison easier to see. We kept the figure that plots regularity against holding time so readers can compare each strategy with the baseline. We also corrected the results to use the same squared coefficient of variation as the graph. We took those values from the simulation output because squaring an average would give a different result from averaging the squared values across runs.
-
-Ved found the opening of the methodology easy to follow but got lost toward the end of the simulation subsection. Ryan asked where we got the passenger arrival rates. MTD gave us broad categories describing how full a bus was. We had to estimate how many people were on board and account for people getting off before we could estimate how many got on. We added that explanation where we introduce the data, since a glossary alone wouldn't have answered Ryan's question.
-
-We took Dr Newton's suggestion to italicize each holding approach the first time we mentioned it. Tingyu also pointed out that we had listed the same university four times, so we listed it once on the title page.
-
-Dr Newton asked why MTD should act on two days of data. For our presentation, we had emphasized that Hybrid 2 reduced the share of long gaps from 11.4\% to 7.2\% in simulation. That gave us a reason to test the rule, but we still could not tell how many people would sit through a hold or how many would benefit at the next stop.
-
-We described the comparison as a proof of concept and recommended recording waiting times, passenger counts and actual holds during a trial. We also moved the list of limitations to the end of its sentence so readers encounter the main verb sooner.
+Ved found the opening of the Methodology section easy to follow but had trouble toward the end of the simulation subsection.
+Ryan asked how we estimated passenger arrival rates.
+While we did not address Ved's concerns, we added an explanation for Ryan's question in the Simulating Buses subsection.
+Dr.~Newton also suggested that we italicize the name of each holding approach in the Control Methods subsection.
 
 \section{Generative AI statement}
 
-We used ChatGPT, Claude and OpenAI Codex to help outline the report, understand parts of the papers we reviewed, draft portions of the text and check technical details. We divided the writing among the four of us and used AI at different points as we worked on our sections. We used generative AI throughout the codebase. It helped us build the bus simulator, implement and test the holding strategies, and write the code that runs the experiments and generates the figures. We also used it to prepare slides and format the reports in LaTeX.
+We used ChatGPT and Claude to help outline the report, understand parts of the papers we reviewed, draft portions of the text, and check technical details.
+Writing was divided among the four of us, and we each used AI at different points as we worked on our sections.
+Moreover, these AI tools were used to build the bus simulator, implement and test the holding strategies, and write the code that runs the experiments and generates the figures.
+Finally, we used them to prepare slides and format the reports in LaTeX.
 
-We used ChatGPT to draft and revise this process report from our project history, peer reviews and instructor comments.
+We used ChatGPT to consolidate feedback from Dr.~Newton and our peer-reviewers, and check that they were all addressed in our final draft.
+We used this output to draft the process report.
 
 \onecolumn
 \section*{Appendix: AI Prompts}
 \addcontentsline{toc}{section}{Appendix: AI Prompts}
 \raggedbottom
+
 \subsection*{Describing the simulation}
+
 \par\medskip\noindent\textbf{1}\par\nopagebreak
 \begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
 I'm trying to write a report on bus bunching. You can see the literature review in docs/literature/main.pdf. We plan on implementing the model described in Transit vehicles’ headway distribution and service irregularity, Giuseppe Bellei, Konstantinos Gkoumas (this should also be in the directory). In particular, I plan on describing this in the methodology---we will implement this model in a simulation framework, and then implement the methods described in the other papers (headway-based, schedule-based, prediction-based, reinforcement learning) in the directory. We will then test them on real GPS CUMTD data gathered from their API endpoint (see data/snapshots). We will then run data analysis on these. With this in mind, can we draft a "Methods" section in a similar style to my previous writing, e.g. in ../../literature-review/main.tex?
 \end{Verbatim}
+
 \subsection*{Literature, methods and presentation}
+
 \par\medskip\noindent\textbf{2}\par\nopagebreak
 \begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
 Can you identify the papers that describe each of the 4 types of methods?
@@ -147,7 +181,9 @@ I want some text descriptions, too.
 \begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
 first start with writing the text in the response. Then, genretae the slides.
 \end{Verbatim}
+
 \subsection*{Checking the methodology against the code}
+
 \par\medskip\noindent\textbf{13}\par\nopagebreak
 \begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
 The root of this project is in .. Can you look at the methodology section of this report and compare it to the actually implemented stuff? Please check for accuracy.
@@ -160,7 +196,9 @@ You made a lot more changes than I expceted. Can you keep more of my original wr
 \begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
 Keep your evaluating results stuff, though.
 \end{Verbatim}
+
 \subsection*{Building the simulator and reporting the results}
+
 \par\medskip\noindent\textbf{16}\par\nopagebreak
 \begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
 hi
@@ -286,7 +324,9 @@ we should not have commands in the r eport&#x20;
 \begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
 should we include those graphs somehow
 \end{Verbatim}
+
 \subsection*{Checking the assignment requirements}
+
 \par\medskip\noindent\textbf{38}\par\nopagebreak
 \begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
 compare the final technical report and process report with their assignment guidelines.
@@ -299,6 +339,7 @@ give us the smallest set of edits needed before submission.
 \end{Verbatim}
 
 \subsection*{Reviewing peer and instructor feedback}
+
 \par\medskip\noindent\textbf{39}\par\nopagebreak
 \begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
 read these three reviews and the instructor’s comments. what did they agree on and what did they recommend differently?
