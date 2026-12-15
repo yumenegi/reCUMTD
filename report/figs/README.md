@@ -189,3 +189,44 @@ A `table*` with every method's mean ± 95% CI at Illini Union:
 | Δ wait | as in `wait-change` |
 
 It includes an Observed (GTFS-RT) row, groups methods by family, and starts with a `%` comment recording the run it came from. Include it with `\input{figs/holding-summary.tex}`.
+
+---
+
+## Observed data only (no simulation)
+
+These come from the collected GTFS-RT positions, not from `uv run sim`. Regenerate with:
+
+```bash
+uv run python -m analysis.figures --pair "2026-11-12 09:47"
+```
+
+`analysis.figures` reads the newest snapshot, keeps the service days that pass the Illini Union coverage check and are outside the Thanksgiving break (2026-11-21 to 11-29, excluded in `analysis.silver.collect`). On `mtd-final.sqlite` that is the weekdays 2026-11-12, 11-13 and 11-16 to 11-20 (seven), plus the weekend of 11-14 and 11-15; the earlier sparse-ping days 11-10 and 11-11 fail the check. The simulator report was calibrated on 11-12 and 11-13 only, so these figures use more days than the simulation figures above. It writes the files below with the same style and size conventions as above. Headways and the bunched, close and gap classes are those of `analysis.headways` (*h* < 0.25 *H*, < 0.5 *H*, > 1.5 *H*). Without `--pair` the single time–space figure shows the tightest pair; that is a 6-second gap on 11-12 at 16:56 where two buses ran in convoy from PAR, which makes a less typical example than the 09:47 pair.
+
+### `obs-bunching-by-hour`
+
+Stacked bars per hour, 13 Silver weekday, both directions pooled, buses leaving Illini Union (`IU:1` and `IU:9`). Up: bunched (dark orange) and close (light orange) shares. Down: large-gap share (violet). `n` is the number of headways in that hour. With seven weekdays each hour holds about 75 to 90 headways, so single-hour differences of a few points are still noise. 16:00 is the one hour that stands out (16% close or bunched, 17% large gaps).
+
+### `obs-bunched-pair`
+
+Time–space diagram of the real service around one bunched pair (default: 2026-11-12 09:47, buses 2644 and 1350, 0.8 min apart on a 10-min schedule). One line per northbound bus trip, PAR at the bottom, one row per stop. Departure times are inferred from position updates (`analysis/passages.py`), so lines are piecewise straight between stops, and a trip with a long gap in pings shows a straight jump. Circles mark northbound departures from Illini Union under 0.5 *H* after the bus ahead. Same layout as the `trajectory-*` figures, for side-by-side comparison with the simulated no-control day.
+
+### `obs-bunched-pair-week`
+
+The same time–space diagram stacked for Monday to Friday, 2026-11-16 to 11-20, one panel per day, each centred on that day's tightest northbound pair at Illini Union (8:00 to 17:00). The x-axis is minutes from the highlighted pair's departure from Illini Union, so the panels line up; the clock time and bus IDs are in each panel title. All five days have full 15-second ping data. The tightest pairs are 1.3, 1.0, 1.5, 1.3 and 4.0 min apart on a 10-min schedule. `--week` takes other dates; a day with sparse pings (11-10, 11-11) is labelled and shows missing buses and straight interpolation across ping gaps, so its tightest pair is only the tightest *recovered* one. `--pair` overrides a day's pick.
+
+### `obs-passing-periods`
+
+Does bunching cluster in class-change passing periods? Passing periods are taken as :45 to :05 and :15 to :35 of each hour (shaded); everything else is "other times". Each headway is placed by the minute of the hour its following bus left Illini Union. 13 Silver weekday, 08:00 to 17:00, both directions, 746 headways over seven weekdays.
+
+Left: share of headways bunched (*h* < 0.25 *H*) or close (0.25 *H* to 0.5 *H*) in each 5-minute slice of the hour, with the headway count per slice on top. Right: the same shares pooled into passing vs. other times, with 95% Wilson intervals and a two-sided Fisher exact p-value.
+
+| | Passing (n = 504) | Other (n = 242) | p |
+|---|---|---|---|
+| Bunched, *h* < 0.25 *H* | 21 (4.2%) | 5 (2.1%) | 0.20 |
+| Close or bunched, *h* < 0.5 *H* | 56 (11.1%) | 23 (9.5%) | 0.53 |
+
+Neither difference is statistically distinguishable from chance. The p-values assume independent headways, which overstates the evidence: a convoy of three buses contributes two linked headways, and the days are not independent samples of the service. The 5-minute slices hold 29 to 96 headways each, so the spikes (:20 to :25 and :55 to :00, 18 to 20% close or bunched) are suggestive only. The result matches the first three days: passing periods are higher, but not significantly.
+
+### `obs-headway-distribution`
+
+Distribution of *h*/*H* at Illini Union (both directions pooled): 13 weekday daytime (outline) against 130 evenings, nights and weekends (grey bars). Bins are 0.25 wide; values above 2.5 fall in the last bin.
