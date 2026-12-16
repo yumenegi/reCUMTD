@@ -1,0 +1,441 @@
+\documentclass[journal,12pt]{IEEEtran}
+
+\usepackage{fvextra}
+\usepackage{url}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{accsupp}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{lmodern}
+\usepackage[hidelinks]{hyperref}
+\usepackage{mathtools}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+  T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\author{
+  Ethan~Brush,
+  Milind~Kumar,
+  Hausen~Wu,
+  and~Ethan~Zhang
+}
+\makeatletter
+\newcommand{\reportauthors}{\@author}
+\makeatother
+\begin{document}
+
+\onecolumn
+\pagestyle{plain}
+\thispagestyle{empty}
+\begin{center}
+  \vspace*{1.1in}
+  {\large University of Illinois Urbana-Champaign\par}
+  \vspace{0.8in}
+  {\Huge\bfseries Mitigating Bus Bunching\\[8pt]on the 13 Silver\par}
+  \vspace{0.35in}
+  {\Large Process Report\par}
+  \medskip
+  {\large BTW 261\par}
+  \vfill
+  {\large\reportauthors\par}
+  \vspace{0.5in}
+
+  December 2026
+  \vspace*{0.7in}
+\end{center}
+\clearpage
+\renewcommand{\contentsname}{Table of Contents}
+\tableofcontents
+\vspace{0.45in}
+
+\twocolumn
+\section{Research and drafting}
+
+We started collecting bus GPS data early in the drafting process.
+Notably, MTD only publishes vehicle positions in real time and does not provide historical data.
+Hence, we had to record the data ourselves to know how far apart two buses were on a particular afternoon.
+
+Hausen wrote a program that polled MTD for vehicle positions every ten seconds over the course of two weeks in November.
+We uploaded snapshots of the data and MTD's published bus schedules to Hugging Face under \href{https://huggingface.co/datasets/hikarinko/cumtd}{\texttt{hikarinko/cumtd}}.
+Milind used these data to calibrate the simulator he developed.
+
+When Milind began developing the simulator, the latest snapshot contained only two full days of measurements: November 12 and 13.
+Thus, the simulator was only calibrated using these two days; we kept the same calibration instead of updating with new data so that simulator runs remained comparable.
+We did, however, use the newer data to generate the plots for our pitch presentation.
+
+We used ChatGPT and Claude to understand the readings and draft the report.
+Hausen's literature review gave us a starting point for the introduction and methodology.
+Ethan Brush drafted the introduction and Ethan Zhang drafted the methodology while Milind built the simulator in parallel.
+
+After completing the simulator, Milind compared the holding rules and wrote up the results.
+Hausen then made the plots and helped interpret the results.
+
+We used ChatGPT Codex to check the methodology for consistency against the finished simulator.
+It identified a few discrepancies: in particular, when the initial draft was submitted for peer review, it described fewer holding rules than Milind had actually implemented, and the ``Evaluating results'' subsection was still blank.
+
+\section{Generating the figures}
+
+All the figures in this report were generated using Python directly from the simulator output.
+Running the simulator calibrates it on a snapshot of the collected GTFS data, runs each holding rule over 30 paired replications, and exports the results.
+The plotting script then reads these exports and draws the charts with Matplotlib.
+Since the plotting script never re-runs the simulation, we could adjust a chart's layout without changing its numbers.
+The script saves each chart as a PDF for the report and an SVG for our slides.
+
+\section{Peer review}
+
+Tingyu Wu, Ryan Regalado, and Ved Vyas reviewed our draft in class on December 2.
+They were given the following instructions:
+
+\begin{quotation}
+  Our audience is the MTD board of trustees.
+  In particular, we target Sharif Ullah, who has extensive experience teaching and working in transit planning.
+
+  \begin{enumerate}
+    \item Read the abstract and state the problem, research we conducted, and recommendations in your own words.
+    \item After reading each body section, summarize it in 1--2 sentences.
+    \item Do our recommendations make sense given our research?
+          Did we do sufficient research?
+          Explain.
+    \item Highlight the strongest/weakest body section and explain why.
+    \item Leave any additional feedback that you feel might be helpful.
+  \end{enumerate}
+\end{quotation}
+
+Note that our first question asked reviewers to read the abstract;
+Tingyu and Ved, however, pointed out that the draft still had the sample abstract from the IEEE LaTeX template.
+
+\section{Revising the report}
+
+Tingyu understood that we wanted MTD to keep testing some of the simpler rules but was unsure which ones.
+Ryan described our recommendation as holding northbound buses for two minutes.
+We revised our report to address these two concerns:
+in particular, we clarified that the ``two minutes'' referred to the maximum holding time at each control stop,
+and we explicitly recommended that MTD test the ``Hybrid 2'' policy in both the Abstract and Conclusion.
+
+Ryan liked how we interpreted the numbers in the results section.
+Tingyu suggested a table or figure to make the comparison easier to see.
+We thus added a figure that plots regularity against holding time, so that readers can compare each strategy with the baseline.
+
+Ved found the opening of the Methodology section easy to follow but had trouble toward the end of the simulation subsection.
+Ryan asked how we estimated passenger arrival rates.
+While we did not address Ved's concerns, we added an explanation for Ryan's question in the Simulating Buses subsection.
+Dr.~Newton also suggested that we italicize the name of each holding approach in the Control Methods subsection.
+
+\section{Generative AI statement}
+
+We used ChatGPT and Claude to help outline the report, understand parts of the papers we reviewed, draft portions of the text, and check technical details.
+Writing was divided among the four of us, and we each used AI at different points as we worked on our sections.
+Moreover, these AI tools were used to build the bus simulator, implement and test the holding strategies, and write the code that runs the experiments and generates the figures.
+Finally, we used them to prepare slides and format the reports in LaTeX.
+
+We used ChatGPT to consolidate feedback from Dr.~Newton and our peer-reviewers, and check that they were all addressed in our final draft.
+We used this output to draft the process report.
+
+\onecolumn
+\section*{Appendix: AI Prompts}
+\addcontentsline{toc}{section}{Appendix: AI Prompts}
+\raggedbottom
+
+\subsection*{Describing the simulation}
+
+\par\medskip\noindent\textbf{1}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+I'm trying to write a report on bus bunching. You can see the literature review in docs/literature/main.pdf. We plan on implementing the model described in Transit vehicles’ headway distribution and service irregularity, Giuseppe Bellei, Konstantinos Gkoumas (this should also be in the directory). In particular, I plan on describing this in the methodology---we will implement this model in a simulation framework, and then implement the methods described in the other papers (headway-based, schedule-based, prediction-based, reinforcement learning) in the directory. We will then test them on real GPS CUMTD data gathered from their API endpoint (see data/snapshots). We will then run data analysis on these. With this in mind, can we draft a "Methods" section in a similar style to my previous writing, e.g. in ../../literature-review/main.tex?
+\end{Verbatim}
+
+\subsection*{Literature, methods and presentation}
+
+\par\medskip\noindent\textbf{2}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+Can you identify the papers that describe each of the 4 types of methods?
+\end{Verbatim}
+\par\medskip\noindent\textbf{3}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+Wait. doesn't Bellei say that arriving passengers are drawn from a binomial distribution, not poisson?
+\end{Verbatim}
+\par\medskip\noindent\textbf{4}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+Can you revise the simulating buses section with this in mind?
+\end{Verbatim}
+\par\medskip\noindent\textbf{5}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+Can you explain to me more clearly how the model accounts for passengers arriving during dwell time?
+\end{Verbatim}
+\par\medskip\noindent\textbf{6}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+Can you review my II and II.A?
+\end{Verbatim}
+\par\medskip\noindent\textbf{7}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+We only plan on implementing holding-only learning-based methods. With this in mind, can you redraft the paragroph on learing-based methods?
+\end{Verbatim}
+\par\medskip\noindent\textbf{8}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+Please look at the current state of the report. I need to do work on a pitch deck for this too; can you give me a few slides on the literature?
+\end{Verbatim}
+\par\medskip\noindent\textbf{9}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+Can you make example slide visuals that I can look at?
+\end{Verbatim}
+\par\medskip\noindent\textbf{10}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+Can you actulaly make some slides for defining the problem? e.g. what is bus bunching, what causes it (Bellei Gkoumas), etc.?
+\end{Verbatim}
+\par\medskip\noindent\textbf{11}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+I want some text descriptions, too.
+\end{Verbatim}
+\par\medskip\noindent\textbf{12}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+first start with writing the text in the response. Then, genretae the slides.
+\end{Verbatim}
+
+\subsection*{Checking the methodology against the code}
+
+\par\medskip\noindent\textbf{13}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+The root of this project is in .. Can you look at the methodology section of this report and compare it to the actually implemented stuff? Please check for accuracy.
+\end{Verbatim}
+\par\medskip\noindent\textbf{14}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+You made a lot more changes than I expceted. Can you keep more of my original writing and just do the minimal fixes? I've started partially.
+\end{Verbatim}
+\par\medskip\noindent\textbf{15}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+Keep your evaluating results stuff, though.
+\end{Verbatim}
+
+\subsection*{Building the simulator and reporting the results}
+
+\par\medskip\noindent\textbf{16}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+hi
+
+run the sync script to get the new data as well as sync up to main and then switch back to my branch where you will work on&#x20;
+
+then work on this issue [https://github.com/yumenegi/reCUMTD/issues/3](https://github.com/yumenegi/reCUMTD/issues/3)
+
+[https://link.springer.com/article/10.1007/s12469-010-0024-7](https://link.springer.com/article/10.1007/s12469-010-0024-7) heres this paper
+
+we need some sort of baseline that we already have from the gtfs feed and thenw e need to be able to simulate all the methods (i think theres 4???)
+
+heres my mates paper and references for yrou research pur;oses
+
+want it to be easy and non cumbersome to use but also pretty fast and nifty
+
+go
+\end{Verbatim}
+\par\medskip\noindent\textbf{17}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+all the docs you need are also in docs literature
+\end{Verbatim}
+\par\medskip\noindent\textbf{18}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+[https://innovatemap.com/resource/signs-of-ai-generated-ui](https://innovatemap.com/resource/signs-of-ai-generated-ui) take all this and dont do this and other things that ai does when generating ui
+\end{Verbatim}
+\par\medskip\noindent\textbf{19}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+the dot too and the overly specific details in reports that are persistent across runs very ai generated
+
+also did we actually complete the issue did we make a simulation method&#x20;
+\end{Verbatim}
+\par\medskip\noindent\textbf{20}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+can we have some sort of minimalistic visaulization when we run simulations what are very lightweight but cool ways to do that.
+
+also can w e get a commit message for all the work we have done so far one liner concise
+\end{Verbatim}
+\par\medskip\noindent\textbf{21}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+wait no canvas is not lightweight enough
+
+even just a black and white thing goin around ykwim
+\end{Verbatim}
+\par\medskip\noindent\textbf{22}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+why is it so jumpy and weird also the naems of the papers dont tell me anything about teh strategy
+
+its so buggy
+\end{Verbatim}
+\par\medskip\noindent\textbf{23}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+so what strategies do we support and what options does this cli tool support
+\end{Verbatim}
+\par\medskip\noindent\textbf{24}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+can you give me a command to test his out with our  methods
+\end{Verbatim}
+\par\medskip\noindent\textbf{25}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+how can i further the learned ploicy
+\end{Verbatim}
+\par\medskip\noindent\textbf{26}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+so what ar ethe limitatinos of this how can we make thsi better
+\end{Verbatim}
+\par\medskip\noindent\textbf{27}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+how hard would a neural policy be to establish
+\end{Verbatim}
+\par\medskip\noindent\textbf{28}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+so can we improve our rl methods also does it do the training run if a new person usees our cli tools
+\end{Verbatim}
+\par\medskip\noindent\textbf{29}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+should we do a neural policy how much compute woudl that take to train
+\end{Verbatim}
+\par\medskip\noindent\textbf{30}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+okay now we need to get some stuff down about our simluator for the draft of the paper
+
+examine the work on  the report thus far and understand what has been done
+[Assignment guidelines omitted.]
+
+look at myassigned issues but im pretty sure my job isnt that hard i just have to write about my simulator&#x20;
+
+spend some time thinking and then you can begin drafting my part (i dont thinkkk we need to write too much because we are almost nearing enough wordage anyway)
+\end{Verbatim}
+\par\medskip\noindent\textbf{31}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+is this too complex for other people to understand and follow
+
+also can i get a one liner for this commit
+\end{Verbatim}
+\par\medskip\noindent\textbf{32}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+should we maybe make it easier to understand and make the paragraphs less dense? it could help us get some of the word count up maybe
+
+that word count is including all other contributinos on other active branches and prs?
+\end{Verbatim}
+\par\medskip\noindent\textbf{33}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+dont fix other peoples paragrpah sjust fix my own work dont touch anyone elses
+\end{Verbatim}
+\par\medskip\noindent\textbf{34}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+insteda of simulator results just call the file simulator and have my paraphs included in it
+\end{Verbatim}
+\par\medskip\noindent\textbf{35}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+make sure my writing doesnt conflict with whats on main rn and is simply additive
+\end{Verbatim}
+\par\medskip\noindent\textbf{36}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+the techncail report is too focused on like code and stuff i liek the type of text that my team members wrote&#x20;
+
+we should not have commands in the r eport&#x20;
+
+[Assignment guidelines omitted.]
+\end{Verbatim}
+\par\medskip\noindent\textbf{37}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+should we include those graphs somehow
+\end{Verbatim}
+
+\subsection*{Checking the assignment requirements}
+
+\par\medskip\noindent\textbf{38}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+compare the final technical report and process report with their assignment guidelines.
+
+ for each required item, mark it met, partial, or missing and cite the page or section that supports your judgment.
+
+check the PDF for formatting requirements and flag anything you can’t verify.
+
+give us the smallest set of edits needed before submission.
+\end{Verbatim}
+
+\subsection*{Reviewing peer and instructor feedback}
+
+\par\medskip\noindent\textbf{39}\par\nopagebreak
+\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+read these three reviews and the instructor’s comments. what did they agree on and what did they recommend differently?
+
+compare each point with the revised draft and flag anything we still haven’t addressed.
+\end{Verbatim}
+
+\subsection*{Project instructions for AI agents (\texttt{AGENTS.md})}
+
+\par\medskip\noindent\begin{Verbatim}[breaklines,breakafter={/-},breaksymbolleft={},fontsize=\small]
+# Bus bunching
+
+Exploring **bus bunching** on the Champaign-Urbana MTD (Mass Transit District) network using real-time data collected from MTD's GTFS-RT feeds. The project has three parts:
+
+1. **Measure:** detect bunching and headway irregularity in the real data.
+2. **Simulate:** build a route and corridor simulation calibrated on that data.
+3. **Test holding strategies:** compare policies (schedule-based, headway-based, and others) in simulation against a no-control baseline.
+
+Data visualization runs through all three parts.
+
+## Literature
+
+The simulator is built from the papers in `docs/literature/`. Start with **`docs/literature/main.pdf`**, a synthesis of all of them (causes of bunching, holding strategies, learning-based control, and research gaps, framed around the 13 Silver at Illini Union). The other PDFs there are the seven source papers it cites.
+
+## Case study: 13/130 Silver
+
+The simulator and analysis focus on the **13 Silver** (weekday daytime) and **130 Silver** (evenings, late night, weekends), with **Illini Union** as the key stop. From the GTFS zip `gtfs_20261110T021620Z_5e033a2a.zip`:
+
+- `route_short_name` `13` is `route_id` `SILVER`. `130` covers every other `SILVER*` route_id: `SILVER EVENING`, `SILVER LATE NIGHT`, `SILVER SATURDAY`, `SILVER SUNDAY`, `SILVER EVENING SATURDAY`, `SILVER EVENING SUNDAY`, and the `SILVER LIMITED*` variants. Select by `route_short_name in ('13', '130')`, not by matching `route_id` text.
+- Base pattern: Lincoln Square Garage South <-> PAR (North Side Shelter), with 17 stops in direction 0 (northbound) and 18 in direction 1 (southbound). Evening and weekend trips also run a Vet-Med extension (21 or 22 stops). Silver Limited runs Transit Plaza <-> Lincoln Square (9 or 13 stops). Some trips have only one stop (Lincoln Square Garage South or PAR); drop them.
+- Illini Union is `IU:1` in direction 0 and `IU:9` in direction 1.
+- Headsigns don't match direction reliably (some direction-0 trips are signed "North to PAR"), so group by `direction_id`.
+- Scheduled headway at Illini Union: about **10 min** on weekdays from 08:00 to 17:00 (13), then 20 min in the evening and late at night (130). Weekends run every 20 min.
+- MTD splits one day's service across many `service_id`s. Resolve active services for a date from `calendar.txt` plus `calendar_dates.txt` before computing headways.
+- **Thanksgiving break** (in `gtfs_20261112T021631Z_2df8e61e.zip`): 2026-11-21 to 11-29 runs a reduced schedule. Weekdays have 64 `SILVER` trips plus Silver Limited in the evening, weekends run Silver Limited only, and there is no service on Thanksgiving (11-26). Regular semester service returns on 11-30. Keep break days out of calibration for normal-semester service.
+
+## Data
+
+Data is collected on a VPS and published to the public Hugging Face dataset **[hikarinko/cumtd](https://huggingface.co/datasets/hikarinko/cumtd)**. That dataset is the source of truth. `data/` is a local copy of it and is git-ignored.
+
+Fetch or update the local copy with **`./sync.sh`** (extra args go to `hf download`, e.g. `./sync.sh --dry-run`). It downloads only new or changed snapshots and GTFS zips, deliberately skips the dataset's `mtd.sqlite` (+ `-wal`, `-shm`), and prints the newest snapshot path. Run it before analysis so you're not working on stale data. If you edit it, give each glob its own `--include` flag; listing both after a single flag fails.
+
+```
+data/
+|-- snapshots/mtd-<UTC yyyymmddThhmmssZ>.sqlite   ← the ONLY data source for analysis
+|-- gtfs/gtfs_<UTC ts>_<sha8>.zip                   static GTFS (stops, stop_times, trips, shapes, …)
+`-- mtd.sqlite (+ -wal, -shm)                       the collector's live DB, NOT used here
+```
+
+- Always read the **newest snapshot**. Ignore `mtd.sqlite`.
+- For reproducible results, record which snapshot file (and the dataset commit, if relevant) an analysis or simulation calibration used.
+- Open snapshots read-only: `sqlite3.connect("file:<path>?mode=ro&immutable=1", uri=True)`. Never write to them. Put derived data in separate files.
+- `gtfs_versions` in each snapshot lists every static GTFS zip the collector fetched (sha256, path, `fetched_at`), not just the one from the start. The 2026-11-16 snapshot has two: `gtfs_20261110T021620Z_5e033a2a.zip`, and `gtfs_20261112T021631Z_2df8e61e.zip` from 2026-11-11 20:16 local. Use the version that was in effect on the date you're analyzing.
+- All timestamps are **unix seconds, UTC**. Service runs on **America/Chicago** local time, and `start_date` (YYYYMMDD) is the local service date. Convert times before grouping by day or hour.
+
+### Tables
+
+| Table | Grain | Notes |
+|---|---|---|
+| `positions` | one row per (vehicle_id, ts) | vehicle-positions feed, polled every 10 s; vehicles report about every 15 s, so duplicate polls collapse on the primary key |
+| `predictions` | one row per (trip_id, vehicle_id, fetched_at) | trip-updates feed, polled every 60 s; the next stop's predicted arrival/departure plus `stops_left` |
+| `feed_polls` | one row per poll | `error` is non-null on failed polls; use it to tell collection gaps apart from service gaps |
+| `meta` | key/value | `started_at` |
+| `gtfs_versions` | one row per static GTFS version | |
+
+### Known data quirks
+
+Verified on the 2026-11-11 and 2026-11-16 snapshots:
+
+- `positions.current_status` is always `IN_TRANSIT_TO` (or NULL). There is never a `STOPPED_AT`, so **stop arrivals and departures must be inferred** from changes in `stop_id` and from lat/lon distance to stops in `stops.txt`.
+- These columns are always NULL in `positions`: `speed`, `bearing`, `stop_sequence`, `start_date`. `congestion` is always `RUNNING_SMOOTHLY`, so it carries no information.
+- `predictions.delay` and `predictions.next_delay` are always NULL. Derive delay by comparing `next_arrival` to `stop_times.txt`.
+- `stop_id` looks like `WESTPO:1` (stop:boarding point) and matches `stops.txt`.
+- `route_id` encodes the service variant, e.g. `GREEN`, `GREEN ALT`, `GREEN EVENING`, `ILLINI EVENING`. Bunching analysis usually wants these grouped by base route and direction.
+- `predictions.vehicle_id` is `''` when the trip has no vehicle assigned yet. The same trip can show up on two buses.
+- `predictions.start_date` is the **calendar date the trip actually starts**, not the GTFS service date. A Friday-service trip scheduled at `24:05:00` gets Saturday's `start_date`. To join with GTFS, subtract a day when the trip's first `departure_time` is 24:00 or later. Trips also appear in `predictions` about an hour before they start.
+- **`positions.trip_id` gets stuck.** A bus can report the same `trip_id` for several round trips in a row, or a revenue `trip_id` while it shuttles between `WESTPO:1` and `LSE:8` (deadheading or layover). Don't key stop events on `trip_id`. Key them on `(vehicle_id, stop_id)`, and get direction from the boarding point (e.g. `IU:1` vs `IU:9`). `route_id` was reliable for Silver.
+- **`stop_id` can skip a stop** when a bus passes it in less than one ping interval (e.g. `GRNGWN:8 → PLAZA:3`, never reporting `IU:9`). Fill skipped stops from the GTFS stop order. A departure is about the midpoint between the last ping with the old `stop_id` and the first ping with the new one.
+- **Ping rate before 2026-11-12 is sparse.** Vehicles reported about every 73 s on 11-10 and every 37 s on 11-11, then about every 15 s from 11-12 on. On 11-10 and 11-11 only about half of Silver's Illini Union passages can be recovered, so use 11-12 onward for headway measurement.
+- `occupancy` is populated: EMPTY, MANY_SEATS_AVAILABLE, FEW_SEATS_AVAILABLE, STANDING_ROOM_ONLY, FULL. It's a usable proxy for passenger load.
+
+## Environment
+
+- Two packages in one uv project (src layout, build backend `uv_build`, listed in `[tool.uv.build-backend] module-name`), Python 3.14 (pinned in `.python-version`):
+  - `sim` (`src/sim/`) holds the simulator. `uv run sim` runs its entry point.
+  - `analysis` (`src/analysis/`) holds the measurements from the snapshots: `data` (snapshot and GTFS-version lookup), `gtfs` (schedule, active services, stop patterns), `passages` (stop departures inferred from positions, handling the quirks above), and `headways` (pairing and bunching metrics). The case-study report is `uv run python -m analysis.silver [--csv PATH]`.
+- The project is managed with **uv**. Dependencies go in `pyproject.toml` via `uv add <pkg>` (`uv add --dev <pkg>` for dev-only tools). Commit `uv.lock`. Run everything with `uv run …`, e.g. `uv run python -m …` or `uv run pytest`. Don't use bare `pip`, `uv pip install`, or a manually activated venv.
+- Any web server or viz preview must run on **port 8080**, bound to **0.0.0.0**. No other port is reachable from the host.
+- Never `git commit` or `git push`. Leave changes for the user to commit.
+\end{Verbatim}
+\end{document}
